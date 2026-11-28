@@ -555,12 +555,12 @@ def build_index():
    </div>
    <div class="feat">
      <div>
-       <div class="k">NHC I–IV · VII–XIII · {tri("暫定版", "draft", "provisoire")}</div>
+       <div class="k">NHC I–XIII · {tri("暫定版", "draft", "provisoire")}</div>
        <div class="ttl"><span class="cop" lang="cop">ⲛϫⲱⲱⲙⲉ</span>{tri(f"全文テキスト {DRAFT} 文書", f"Full text of {DRAFT} tractates", f"Texte intégral de {DRAFT} traités")}</div>
        <div class="loc">{tri(
-         "語群・品詞・レンマ・語義を自動で付けた暫定版です。人の目では確かめておらず、本文も校訂本と照合していません。確かめていないことは各文書の冒頭に記しています。",
-         "A draft with bound groups, parts of speech, lemmata and glosses assigned automatically. Nothing has been checked by hand and the text has not been collated with the editions; each text lists what is unchecked at the top.",
-         "Version provisoire : groupes, parties du discours, lemmes et gloses attribués automatiquement. Rien n’a été vérifié et le texte n’a pas été collationné avec les éditions ; chaque texte indique en tête ce qui reste à vérifier.")}</div>
+         "語群・品詞・レンマを自動で付けた暫定版です。語義は、一部の文書の一部の語にしかありません。人の目では確かめておらず、本文も校訂本と照合していません。確かめていないことは各文書の冒頭に記しています。",
+         "A draft with bound groups, parts of speech and lemmata assigned automatically; only some words in some of the texts have glosses. Nothing has been checked by hand and the text has not been collated with the editions; each text lists what is unchecked at the top.",
+         "Version provisoire : groupes, parties du discours et lemmes attribués automatiquement ; seuls certains mots de certains textes ont une glose. Rien n’a été vérifié et le texte n’a pas été collationné avec les éditions ; chaque texte indique en tête ce qui reste à vérifier.")}</div>
        <div class="acts"><a class="go" href="#corpus">{tri("文書一覧から選ぶ ↓", "Choose from the list ↓", "Choisir dans la liste ↓")}</a>
         <a href="reader.html?doc=III-4">{tri("例：イエス・キリストの知恵", "e.g. the Sophia of Jesus Christ", "p. ex. la Sagesse de Jésus-Christ")}</a>
         <a href="search.html">{tri("検索（〈全文テキスト〉）", "Search (“Full text”)", "Recherche (« Texte intégral »)")}</a></div>
@@ -851,6 +851,8 @@ h1{font-family:var(--disp); font-weight:600; line-height:1.12; font-size:clamp(1
 .m{cursor:pointer; border-radius:3px}
 .m:hover .f{background:var(--sel)}
 .m.sel .f{background:var(--hi); outline:1px solid var(--gold)}
+/* キーボードで選んでいる語（本文の中で Tab で止まる語は 1 つだけ。← → ↑ ↓ で移る） */
+.m:focus-visible{outline:2px solid var(--lapis); outline-offset:2px}
 .gap{color:var(--ink-faint); font-family:var(--ui); font-size:.9rem}
 .sup{text-decoration:underline dotted var(--gold); text-underline-offset:.22em}
 .sup.b{text-decoration:underline dashed var(--rose)}
@@ -1071,6 +1073,7 @@ function renderText(){
   box.className='text'+(O.inter?' inter':'')+(O.cert?' cert':'')+(O.cuts?' cuts':'')+
     (OPT.page&&D.st.pb?' pages':'')+(OPT.line&&D.st.lb?' lines':'');
   box.innerHTML=html;
+  initWords();
   hideCard();
 }
 function statusHTML(){
@@ -1204,7 +1207,7 @@ function showCard(el){
     '<dl>'+rows.map(r=>'<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>').join('')+'</dl>'+
     '<p class="lk"><a href="search.html?doc='+encodeURIComponent(DOC.key)+'&amp;kind=aql&amp;q='+encodeURIComponent(q)+'">'+tri('この文書で検索','Search this text','Chercher dans ce texte')+' ('+esc(q)+') →</a></p>';
   card.hidden=false; card.dataset.i=el.dataset.i;
-  document.querySelectorAll('.m.sel').forEach(x=>x.classList.remove('sel')); el.classList.add('sel');
+  document.querySelectorAll('.m.sel').forEach(x=>x.classList.remove('sel')); el.classList.add('sel'); setCur(el);
   if(m.lemma) lexIndex().then(ix=>{
     const id=lexTarget(ix,m), at=el.dataset.i;
     if(!id||card.hidden||card.dataset.i!==at||card.querySelector('.lexl')) return;
@@ -1212,13 +1215,55 @@ function showCard(el){
     if(lk) lk.insertAdjacentHTML('beforeend',' · <a class="lexl" href="lexicon.html#'+encodeURIComponent(id)+'">'+tri('辞書の項目','Lexicon entry','Entrée du lexique')+' →</a>');
   });
 }
+/* キーボードで語を選ぶ。本文の形態素のうち Tab で止まるのは 1 つだけ（tabindex="0"）で、初めは最初の語、
+   #seg- で開いたときはその § の最初の語、のちには最後にカードを開いた語か、キーボードで移った語。
+   語にいるあいだは ← → で前後の形態素、↑ ↓ で前後の § の最初の形態素、Home・End でその § の最初と最後の形態素へ移り、
+   Enter・Space で語のカードを開く。カードを開いたまま移ると、カードも移る。
+   カードの中で押した Esc と、キーボードで押した × は、カードを閉じてその語に戻る */
+let CUR=0;   // Tab で止まる形態素（MS の番号）
+const wordAt=i=>document.querySelector('#text .m[data-i="'+i+'"]');
+function setCur(el){
+  document.querySelectorAll('#text .m[tabindex]').forEach(x=>{ if(x!==el) x.removeAttribute('tabindex'); });
+  el.tabIndex=0; CUR=+el.dataset.i;
+}
+function initWords(){ const el=wordAt(CUR)||document.querySelector('#text .m'); if(el) setCur(el); }
+/* 次（前）の § の最初の語。語の無い § は飛ばす */
+function segWord(el, dir){
+  const segs=Array.from(document.querySelectorAll('#text .seg'));
+  for(let k=segs.indexOf(el.closest('.seg'))+dir; k>=0&&k<segs.length; k+=dir){ const w=segs[k].querySelector('.m'); if(w) return w; }
+  return null;
+}
+/* 移った語が、上のナビとツールバーの下や、開いているカードの裏に隠れないようにスクロールする */
+function reveal(el){
+  const r=el.getBoundingClientRect(), over=['#sitebar','.tools'].map(s=>document.querySelector(s)).filter(Boolean);
+  const top=Math.max(0,...over.map(x=>x.getBoundingClientRect().bottom))+12, bot=(card.hidden?innerHeight:card.getBoundingClientRect().top)-12;
+  if(r.top<top) scrollBy(0, r.top-top); else if(r.bottom>bot) scrollBy(0, r.bottom-bot);
+}
+function wordKey(e){
+  const el=e.target.closest&&e.target.closest('#text .m');
+  if(!el||e.altKey||e.ctrlKey||e.metaKey||e.shiftKey) return;
+  if(e.key==='Enter'||e.key===' '){ e.preventDefault(); showCard(el); return; }
+  const i=+el.dataset.i, ws=el.closest('.seg').querySelectorAll('.m');
+  const go={ArrowRight:()=>wordAt(i+1), ArrowLeft:()=>wordAt(i-1), ArrowDown:()=>segWord(el,1), ArrowUp:()=>segWord(el,-1),
+            Home:()=>ws[0], End:()=>ws[ws.length-1]}[e.key];
+  if(!go) return;
+  e.preventDefault();
+  const w=go(); if(!w||w===el) return;
+  setCur(w); w.focus({preventScroll:true});
+  if(!card.hidden) showCard(w);
+  reveal(w);
+}
+function closeCard(back){   // back: 閉じたあと、カードの語にフォーカスを戻す
+  const w=back?wordAt(card.dataset.i):null;
+  hideCard(); if(w) w.focus({preventScroll:true});
+}
 function gotoHash(){
   document.querySelectorAll('.seg.hit, .lbm.hit, .pbm.hit').forEach(x=>x.classList.remove('hit'));
   const p=/^#p([^.]+)(?:\.(.+))?$/.exec(location.hash);
   if(p){ gotoPageLine(decodeURIComponent(p[1]), p[2]==null?null:decodeURIComponent(p[2])); return; }
   if(!/^#seg-/.test(location.hash)) return;
   const el=document.getElementById(decodeURIComponent(location.hash.slice(1)));
-  if(el){ el.classList.add('hit'); el.scrollIntoView({block:'center'}); }
+  if(el){ el.classList.add('hit'); el.scrollIntoView({block:'center'}); const w=el.querySelector('.m'); if(w) setCur(w); }
 }
 /* #p32.10（32 頁 10 行）・#p32（32 頁）: その行（頁）を含む最初のセグメントへ移り、頁・行の番号を表示して、その印を目立たせる */
 function gotoPageLine(pg, ln){
@@ -1262,7 +1307,7 @@ function render(){
       /* 写本の頁・行（エウグノストス・『国家』のビュワーの〈ページ〉〈行〉と同じ） */
       (s.pb?'<label><input type="checkbox" id="oPage"'+(OPT.page?' checked':'')+'>'+tri('ページ','Pages','Pages')+'</label>':'')+
       (s.lb?'<label><input type="checkbox" id="oLine"'+(OPT.line?' checked':'')+'>'+tri('行','Lines','Lignes')+'</label>':'')+
-      (ann?'<span class="lg">'+tri('語をクリックすると注釈を表示','Click a word for its analysis','Cliquez sur un mot pour son analyse')+'</span>':'')+
+      (ann?'<span class="lg">'+tri('語をクリック（キーボードでは ← → ↑ ↓ で選んで Enter）すると注釈を表示','Click a word (or select it with ← → ↑ ↓ and press Enter) for its analysis','Cliquez sur un mot (ou choisissez-le avec ← → ↑ ↓ puis Entrée) pour son analyse')+'</span>':'')+
     '</div>':'<div style="height:14px"></div>')+
     '<article id="text" class="text"></article>'+navHTML('bottom');
   const bind=(id,k)=>{ const e=document.getElementById(id); if(e) e.addEventListener('change',()=>{ OPT[k]=e.checked; saveOpt(); renderText(); }); };
@@ -1313,12 +1358,12 @@ function fail(msg, detail){
   }catch(e){ console.error(e); fail(tri('読み込めませんでした','Could not load the text','Chargement impossible'), e.message); }
 })();
 document.addEventListener('click',e=>{
-  if(e.target.closest('#card .x')){ hideCard(); return; }
+  if(e.target.closest('#card .x')){ closeCard(e.detail===0); return; }   // detail 0: キーボードで押したとき
   const sn=e.target.closest('#text .sn'); if(sn){ citeSeg(sn); return; }
   const dc=e.target.closest('#docCite'); if(dc){ citeDoc(dc); return; }
   const m=e.target.closest('#text .m'); if(m) showCard(m);
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') hideCard(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeCard(card.contains(document.activeElement)); return; } wordKey(e); });
 document.addEventListener('nhc:lang',()=>{ if(!D) return; setTitle(); labelDocNavs(); if(OPT.inter) renderText(); });
 window.addEventListener('hashchange',gotoHash);
 </script>
