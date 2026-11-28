@@ -367,9 +367,17 @@ async function openXpar(b){
     '<dt>'+tri('データ','Data','Données')+'</dt><dd><a href="'+esc(b.dataset.url)+'" download>'+esc(b.dataset.url.replace(/^.*\//,''))+'</a> · '+
       tri('Sheneset の注釈はありません','no Sheneset annotation','sans annotation Sheneset')+'</dd></dl>';
   p.hidden=false;
+  p.dataset.url=b.dataset.url; p.dataset.id=b.dataset.id;   // 閉じたときにフォーカスを戻す印（‖）
   p.querySelector('.x').focus();
 }
-function hideXpar(){ const p=$('#xpanel'); if(p&&!p.hidden){ p.hidden=true; } }
+/* back: 閉じたあと、パネルを開いた印（‖）にフォーカスを戻す（パネルの中で押した Esc と、キーボードで押した × のとき）。
+   本文が描き直されて印が作り直されていても、同じ並行箇所の印に戻る */
+function hideXpar(back){
+  const p=$('#xpanel'); if(!p||p.hidden) return;
+  p.hidden=true;
+  const b=back&&document.querySelector('#text .xpar[data-url="'+CSS.escape(p.dataset.url||'')+'"][data-id="'+CSS.escape(p.dataset.id||'')+'"]');
+  if(b) b.focus();
+}
 function statusHTML(){
   const s=D.st, ann=s.typed>0, rel=REPO+'blob/main/source/nhc_fulltext_split/README_ja.md';
   const li=[];
@@ -663,13 +671,17 @@ function fail(msg, detail){
 })();
 document.addEventListener('click',e=>{
   if(e.target.closest('#card .x')){ closeCard(e.detail===0); return; }   // detail 0: キーボードで押したとき
-  if(e.target.closest('#xpanel .x')){ hideXpar(); return; }
+  if(e.target.closest('#xpanel .x')){ hideXpar(e.detail===0); return; }
   const xp=e.target.closest('#text .xpar'); if(xp){ openXpar(xp); return; }
   const sn=e.target.closest('#text .sn'); if(sn){ citeSeg(sn); return; }
   const dc=e.target.closest('#docCite'); if(dc){ citeDoc(dc); return; }
   const m=e.target.closest('#text .m'); if(m) showCard(m);
 });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ closeCard(card.contains(document.activeElement)); hideXpar(); return; } wordKey(e); });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){ const xp=$('#xpanel'), inX=!!xp&&xp.contains(document.activeElement);
+    closeCard(card.contains(document.activeElement)); hideXpar(inX); return; }
+  wordKey(e);
+});
 document.addEventListener('nhc:lang',()=>{ if(!D) return; setTitle(); labelDocNavs(); if(OPT.inter) renderText(); });
 window.addEventListener('hashchange',gotoHash);
 </script>

@@ -65,6 +65,23 @@ test("a mark opens the external text with its language, source and licence", asy
   await waitFor(() => D.getElementById("xpanel").hidden, "Escape closes the panel");
 });
 
+test("closed from the keyboard, the panel gives the focus back to its mark", async () => {
+  const mark = D.querySelector("#text .xpar"), p = D.getElementById("xpanel");
+  const on = () => D.activeElement ? D.activeElement.tagName + "." + D.activeElement.className : "nothing";
+  mark.focus();
+  mark.click();   // Enter on the mark: a click with detail 0
+  await waitFor(() => !p.hidden, "the panel opens");
+  ok(D.activeElement === p.querySelector(".x"), "the focus moves to the close button (it is on " + on() + ")");
+  D.activeElement.dispatchEvent(new frame.contentWindow.KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
+  await waitFor(() => p.hidden, "Escape closes the panel");
+  ok(D.activeElement === mark, "after Escape the focus is back on the mark (it is on " + on() + ")");
+  mark.click();
+  await waitFor(() => !p.hidden, "the panel opens again");
+  p.querySelector(".x").click();   // Enter on the close button: a click with detail 0
+  await waitFor(() => p.hidden, "the close button closes the panel");
+  ok(D.activeElement === mark, "after the close button the focus is back on the mark (it is on " + on() + ")");
+});
+
 test("the marks come back after the text is drawn again (an option is switched)", async () => {
   const box = D.getElementById("oInter");
   box.click();
