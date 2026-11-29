@@ -149,6 +149,10 @@
     }
     applyMode();
   }
+  /* 印刷のあいだだけライトモードにする。ダークのまま刷ると、背景を刷らない既定の設定では薄い字が白い紙に出て読めない。
+     保存した選択（curMode・localStorage）は変えない。紙に要らないものは site.css の @media print で隠す */
+  window.addEventListener("beforeprint", function () { if (hasModes()) H.setAttribute("data-mode", "light"); });
+  window.addEventListener("afterprint", function () { if (hasModes()) H.setAttribute("data-mode", curMode); });
 
   /* ---- 表示言語のプルダウン ----
      ナビ右側のボタン〈地球の印・選択中の言語・▾〉を押すと、その下に 日本語 / English / Français の一覧が開く。

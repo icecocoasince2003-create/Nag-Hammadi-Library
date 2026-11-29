@@ -6,6 +6,7 @@
    4) 広い画面でのビュワー本文幅の拡張
    5) 解説ページ（gnosticism / project / admin）の共通部品
    6) 本文ビュワー（reader / eugnostos / republic）の冒頭の〈この文書を引用〉と写本の写真へのリンク、引用のメニュー（assets/viewer-tools.js）
+   7) 印刷（紙と PDF）
    ============================================================ */
 
 /* ---------- 3) 言語表示 ---------- */
@@ -477,3 +478,37 @@ html[data-mode="light"] .app main .corpus-head, html[data-mode="light"] .app mai
 .cite-pop .cp-text { display: block; width: 100%; margin: 6px 0 0; padding: 6px 8px; font: inherit; font-size: .76rem; color: var(--ink);
   background: transparent; border: 1px solid var(--line-2, var(--line)); border-radius: 8px; resize: vertical; }
 .cite-pop .cp-text[hidden] { display: none; }
+
+/* ---------- 7) 印刷（紙と PDF） ----------
+   色は印刷のあいだだけライトモードにする（assets/site.js）。ここでは、画面の操作のためのもの（上部ナビ・星野と環・
+   ポップアップ・ダイアログ・お知らせ・検索や絞り込みの欄）を刷らないようにし、画面の高さに固定して中だけが
+   スクロールする作り（ビュワー・検索）を流し込みに戻して、本文をすべて刷る。
+   生成ページはこのファイルのあとに <style> があるので、上書きには !important を付ける。 */
+@media print {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  html, body { height: auto !important; overflow: visible !important; background: #fff !important; }
+
+  /* 刷らないもの */
+  #cosmos-starfield, #cosmos-rings, .sitebar, .nhc-consent,
+  .panel-back, .app > header, .par-panel, aside#searchAside, .modal-back, .modal, .pop, #drop-hint,
+  .shell > .docnav, .shell > .tools, .mcard, .doc-cite, .cite-pop,
+  .cm-seg, .cm-bm, #cmBtn, #bmBtn, .cm-toast, .cm-modal-back, .cm-modal, .cm-drawer,
+  .layout > .side, .gd-panel, .viewbar, #queryHelp, .morebar, .tour, .tour-dim, .tour-hole, .tour-pop,
+  .qbox, .qbox-note, .ctool > svg, .ctool > input, #moreNews, .lx-row, .lx-alpha, #lxmore, .cm-primary { display: none !important; }
+
+  /* 画面の高さに固定してスクロールする作りと、横にはみ出すと切れる枠 */
+  .app, .layout { display: block !important; height: auto !important; min-height: 0 !important; }
+  .app > main { overflow: visible !important; height: auto !important; padding: 0 !important; }
+  .tblwrap, .sv-tbl, .tablewrap, .gwrap, .tut-tbl { overflow: visible !important; }
+  /* 上に貼り付く見出しは、置かれた場所に一度だけ */
+  .corpus-head, .syn .colhead, table.lx th { position: static !important; }
+
+  /* 改ページ: 見出しを下に残さない。表の行・図・対照の 1 行・辞書の見出し語は途中で分けない。
+     ビュワーの § は長いと 1 頁を超えるので分けてよいことにし（分けないと大きな余白ができる）、訳だけを本文の直後に置く */
+  h1, h2, h3, h4 { break-after: avoid; }
+  tr, img, figure, .prow, .syn .cell, .lx-e { break-inside: avoid; }
+  .app .seg .trans { break-before: avoid; }
+
+  /* 金色などで塗って白い字を載せる札（公開・頁・対照の札）は、背景を刷らない設定でも地の色を刷る（白い字だけになると消える） */
+  .pill.on, .mark-sample .pg, .pbm, .pdm, .pref { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
