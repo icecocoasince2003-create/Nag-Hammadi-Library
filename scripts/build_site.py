@@ -278,9 +278,14 @@ THEME = """
 *{box-sizing:border-box}
 html,body{margin:0}
 body{background:var(--bg); color:var(--ink); font-family:var(--ui);
- -webkit-font-smoothing:antialiased; line-height:1.6; animation:fade .5s ease both}
+ -webkit-font-smoothing:antialiased; line-height:1.6; animation:fade .5s ease backwards}
+/* fill は backwards（終わったあとに残さない）。both や forwards だと body に transform が残り、position:fixed の要素
+   （本文ビュワーの注釈カード、ログイン画面など）が画面ではなくページ全体を基準に置かれる */
 @keyframes fade{from{opacity:0; transform:translateY(4px)} to{opacity:1; transform:none}}
 @media (prefers-reduced-motion:reduce){ body{animation:none} }
+/* 背景の星と環（cosmos.css では position:fixed）は、これまでどおりページと一緒にスクロールさせる
+   （以前は body の transform のためにそう表示されていた。動きを減らす設定では、以前から画面に固定） */
+@media (prefers-reduced-motion:no-preference){ #cosmos-starfield, #cosmos-rings{position:absolute} }
 @view-transition{ navigation:auto; }
 a{color:inherit}
 .cop{font-family:var(--cop)}
