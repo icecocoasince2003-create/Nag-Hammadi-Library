@@ -823,11 +823,21 @@ h1{font-family:var(--disp); font-weight:600; line-height:1.12; font-size:clamp(1
 .docnav .mid{color:var(--gold-bright,var(--gold)); font-weight:600}
 .status{margin:22px 0 0; background:var(--panel); border:1px solid var(--line); border-left:4px solid var(--lapis);
  border-radius:14px; padding:16px 20px}
-.status h2{font-family:var(--disp); font-weight:600; font-size:1.06rem; margin:0 0 8px; color:var(--lapis)}
+.status h2{font-family:var(--disp); font-weight:600; font-size:1.06rem; margin:0; color:var(--lapis)}
+/* 注意書きの箇条書きは畳んでおき、本文を先に見せる（見出しの行を押すと開く。印刷では開いて刷る） */
+.status summary{display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px; cursor:pointer; list-style:none}
+.status summary::-webkit-details-marker{display:none}
+.status summary .more{font-size:.8rem; color:var(--gold-bright,var(--gold)); text-decoration:underline; text-underline-offset:4px; white-space:nowrap}
+.status summary .more::after{content:" ▾"}
+.status details[open] summary .more::after{content:" ▴"}
+.status details[open] summary{margin-bottom:8px}
+.status summary:focus-visible{outline:2px solid var(--lapis); outline-offset:4px; border-radius:4px}
 .status ul{margin:0; padding-left:1.2em; color:var(--ink-soft); font-size:.86rem; line-height:1.75}
 .status li{margin:.15em 0}
 .status .links{display:flex; flex-wrap:wrap; gap:6px 18px; margin:10px 0 0; font-size:.82rem}
 .status .links a{color:var(--gold-bright,var(--gold)); text-underline-offset:4px}
+/* スマホでは下のリンクの行も畳んでおき、〈詳しく〉で開いたときに出す（「はじめての方へ」は上のナビにもある）。:has() の無いブラウザーでは、いつも出る */
+@media (max-width:640px){ .status:not(:has(details[open])) .links{display:none} }
 .tools{position:sticky; top:52px; z-index:5; display:flex; flex-wrap:wrap; align-items:center; gap:6px 18px; margin:20px 0 12px;
  padding:8px 12px; background:var(--panel-2); border:1px solid var(--line); border-radius:12px; font-size:.82rem; color:var(--ink-soft);
  -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px)}
@@ -905,7 +915,8 @@ const posName=p=>{ const e=POS[p]; return e?tri(esc(e[0]),esc(e[1]),esc(e[2])):e
 const withTools=f=>{ if(window.NHCTools) f(window.NHCTools); else (window.NHCToolsQ=window.NHCToolsQ||[]).push(f); };
 const key=new URLSearchParams(location.search).get('doc')||'';
 const shell=$('#shell'), card=$('#card');
-let OPT={inter:false, cert:false, cuts:false, page:false, line:false};
+/* 語義と品詞は、初めは重ねて表示する（コプト文字だけが並ばないように）。切り替えると、その状態をこのブラウザーで覚える */
+let OPT={inter:true, cert:false, cuts:false, page:false, line:false};
 try{ Object.assign(OPT, JSON.parse(localStorage.getItem('nhc-reader')||'{}')); }catch(e){}
 const saveOpt=()=>{ try{ localStorage.setItem('nhc-reader', JSON.stringify(OPT)); }catch(e){} };
 let DOC=null, D=null, MS=[], NAV={prev:null, next:null};
@@ -1125,7 +1136,9 @@ function statusHTML(){
   li.push(tri('<b>訳</b>：まだありません。','<b>Translation</b>: none yet.','<b>Traduction</b> : pas encore.'));
   const head=ann?tri('暫定版 — 自動で付けた注釈で、人の目では確かめていません','Draft — automatic annotation, not checked by hand','Version provisoire — annotation automatique, non vérifiée')
                 :tri('未注釈の作業用本文','Unannotated working text','Texte de travail non annoté');
-  return '<section class="status"><h2>'+head+'</h2><ul>'+li.map(x=>'<li>'+x+'</li>').join('')+'</ul><p class="links">'+
+  /* 箇条書きは <details> に畳む（本文を先に見せる）。見出しの一文と下のリンクの行は見せる（スマホではリンクの行も畳む。上の CSS） */
+  return '<section class="status"><details><summary><h2>'+head+'</h2><span class="more">'+tri('詳しく','Details','Détails')+'</span></summary>'+
+    '<ul>'+li.map(x=>'<li>'+x+'</li>').join('')+'</ul></details><p class="links">'+
     '<a href="'+esc(DOC.xml)+'" download>'+tri('TEI（XML）をダウンロード','Download the TEI (XML)','Télécharger le TEI (XML)')+'</a>'+
     '<a href="guide.html#viewer">'+tri('本文ビュワーの読み方（はじめての方へ）','How to read this page (Getting started)','Lire cette page (Premiers pas)')+'</a>'+
     '<a href="'+esc(rel)+'" target="_blank" rel="noopener">'+tri('作り方と確かめたこと（README §10〜§14）','How it was made and checked (README §10–14)','Méthode et vérifications (README §10–14)')+'</a>'+
@@ -1134,6 +1147,9 @@ function statusHTML(){
     '<a href="search.html?doc='+encodeURIComponent(DOC.key)+'">'+tri('この文書を検索','Search this text','Chercher dans ce texte')+'</a>'+
     '<a href="search.html?doc='+encodeURIComponent(DOC.key)+'&amp;view=stats">'+tri('統計','Statistics','Statistiques')+'</a></p></section>';
 }
+/* 印刷では、畳んだ注意書きも開いて刷り、刷ったあとで元に戻す */
+addEventListener('beforeprint',()=>document.querySelectorAll('.status details:not([open])').forEach(d=>{ d.open=true; d.dataset.printOpen='1'; }));
+addEventListener('afterprint',()=>document.querySelectorAll('.status details[data-print-open]').forEach(d=>{ d.open=false; delete d.dataset.printOpen; }));
 /* 前後の文書へのリンク（本文の上と下に 1 つずつ）。2 つの <nav> を読み上げで区別できるよう、言語ごとの名前（aria-label）を付ける */
 function labelDocNavs(){
   const L={top:{ja:'前後の文書',en:'Previous and next texts',fr:'Textes précédent et suivant'},
