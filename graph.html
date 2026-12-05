@@ -61,9 +61,23 @@ html[data-lang="ja"] .gp-tg > span{letter-spacing:.08em}
 .gp-tab:hover{color:var(--ink); border-color:var(--gold)}
 .gp-tab[aria-selected="true"]{color:var(--gold-bright); border-color:var(--gold); background:var(--hi)}
 .gp-tab:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px}
+@media (max-width:600px){   /* スマートフォン: 4 つのタブを 2 列 2 段に（組の名前は省く。上の段が写本、下の段がコーパス） */
+  .gp-tabs{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+  .gp-tg{display:contents}
+  .gp-tg > span{display:none}
+  .gp-tab{padding:7px 8px; text-align:center}
+}
 .gp-view{margin-top:18px}
 .gp-view[hidden]{display:none}
+/* 図の説明: 1 文目だけを出し、読み方と操作は〈見方と操作〉で開く（本文ビュワーの注意書きと同じ作り。印刷では開く: graph.js） */
 .gp-intro{margin:0 0 12px; color:var(--ink-soft); font-size:.92rem; line-height:1.8; max-width:86ch}
+.gp-intro > summary{cursor:pointer; list-style:none}
+.gp-intro > summary::-webkit-details-marker{display:none}
+.gp-intro > summary .more{margin-left:.5em; font-size:.8rem; color:var(--gold-bright, var(--gold)); text-decoration:underline; text-underline-offset:4px; white-space:nowrap}
+.gp-intro > summary .more::after{content:" ▾"}
+.gp-intro[open] > summary .more::after{content:" ▴"}
+.gp-intro > summary:focus-visible{outline:2px solid var(--gold-bright); outline-offset:3px; border-radius:4px}
+.gp-intro > p{margin:4px 0 0}
 /* 操作の列 */
 .gp-bar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:0 0 10px; font-size:.82rem; color:var(--ink-soft)}
 .gp-bar label{display:inline-flex; align-items:center; gap:6px; cursor:pointer}
@@ -86,15 +100,24 @@ html[data-lang="ja"] .gp-tg > span{letter-spacing:.08em}
 .gp-btn:hover, .gp-btn:focus-visible{border-color:var(--gold); color:var(--gold-bright); outline:none}
 .gp-btn[disabled]{opacity:.45; cursor:default; border-color:var(--line-2); color:var(--ink-faint)}
 .gp-btn.icon{min-width:2.1em; text-align:center; padding:4px 6px}
+.gp-btn[aria-pressed="true"]{background:var(--hi); color:var(--gold-bright); border-color:var(--gold)}
 .gp-seg{display:inline-flex; border:1px solid var(--line-2); border-radius:8px; overflow:hidden}
 .gp-seg button{appearance:none; border:0; background:none; color:var(--ink-soft); padding:4px 10px; font:inherit; font-size:.8rem; cursor:pointer}
 .gp-seg button + button{border-left:1px solid var(--line-2)}
 .gp-seg button[aria-pressed="true"]{background:var(--hi); color:var(--gold-bright)}
 .gp-seg button:focus-visible{outline:2px solid var(--gold-bright); outline-offset:-2px}
 .gp-sp{flex:1}
+.gp-zoom{display:inline-flex; align-items:center; gap:inherit}   /* −・＋・〈全体を表示〉を別の行に分けない */
+.gp-opts{display:flex; flex-wrap:wrap; align-items:center; gap:inherit; flex:1 1 100%}   /* 図の見せ方（語義・並べ方・拡大縮小）は、文書と文を選ぶ行の下にまとめる */
+.gp-zoom[hidden]{display:none}
 /* 図と横の欄 */
 .gp-stage{display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
 @media (min-width:1100px){ .gp-stage{grid-template-columns:minmax(0,1fr) 330px} }
+/* 凡例は図のすぐ上に置く（広い画面。横の欄の上まで使って 1 行に）。狭い画面では図のすぐ下（横の欄より前） */
+.gp-stage.lg{row-gap:8px}
+.gp-stage > .gp-legend{margin:0}
+@media (min-width:1100px){ .gp-stage.lg > .gp-legend{grid-column:1 / -1} }
+@media (max-width:1099.98px){ .gp-stage.lg > .gp-legend{order:1} .gp-stage.lg > .gp-side{order:2} }
 .gp-canvas{position:relative; background:var(--stage); border:1px solid var(--line); border-radius:16px; overflow:auto; min-height:240px}
 .gp-canvas.fixed{overflow:hidden; height:clamp(420px, 70vh, 780px)}
 .gp-canvas.pan{touch-action:none}
@@ -105,6 +128,18 @@ html[data-lang="ja"] .gp-tg > span{letter-spacing:.08em}
 .gp-side{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px; font-size:.84rem; color:var(--ink-soft);
   line-height:1.7; min-width:0; overflow-wrap:anywhere}
 @media (min-width:1100px){ .gp-side{max-height:clamp(420px, 70vh, 780px); overflow:auto; position:sticky; top:64px; align-self:start} }
+/* 横の欄が図の下に回る幅では、選んだものの情報を画面の下のカードに出す（graph.js の sheet()。本文ビュワーの語のカードと同じ置き方）。
+   × か Esc で閉じると、選択も外れる */
+.gp-x{display:none}
+@media (max-width:1099.98px){
+  .gp-side.sheet{position:fixed; left:50%; bottom:12px; transform:translateX(-50%); z-index:45; width:min(560px, calc(100vw - 24px));
+    max-height:min(46vh, 440px); overflow:auto; overscroll-behavior:contain; background:var(--panel-2); box-shadow:var(--shadow);
+    -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px)}
+  .gp-side.sheet .gp-x{display:flex; align-items:center; justify-content:center; position:sticky; top:-8px; float:right; width:34px; height:34px;
+    margin:-8px -10px 0 8px; appearance:none; background:var(--panel-2); border:0; border-radius:8px; color:var(--ink-faint); font:inherit;
+    font-size:1.35rem; line-height:1; cursor:pointer}
+  .gp-side.sheet .gp-x:hover, .gp-side.sheet .gp-x:focus-visible{color:var(--gold-bright); outline:2px solid var(--gold-bright); outline-offset:-2px}
+}
 .gp-side h3{margin:0 0 4px; font-size:1.02rem; color:var(--ink); font-weight:600; line-height:1.4}
 .gp-side h3 .cop{font-size:1.2rem; color:var(--gold-bright)}
 .gp-side h4{margin:14px 0 4px; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); font-weight:600}
@@ -195,6 +230,7 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
 .gp svg .dep-node .form{font-size:15px}
 .gp svg .dep-node .pos{font-size:10px; fill:var(--ink-faint); letter-spacing:.02em}
 .gp svg .dep-node .gl{font-size:10px; fill:var(--ink-soft)}
+.gp svg .dep-node rect.row{fill:transparent; stroke:none}
 .gp svg .dep-edge{fill:none; stroke:var(--edge-strong); stroke-width:1.1}
 .gp svg .dep-edge.hl{stroke:var(--gold-bright); stroke-width:2}
 .gp svg .dep-rel{font-size:10px; fill:var(--ink-soft)}
@@ -230,7 +266,8 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
 @media (prefers-reduced-motion: reduce){ .gp-tip{transition:none} }
 .gp-about{margin-top:30px}
 .gp-about h2{margin-top:1.6em}
-@media print{ .gp-tabs, .gp-bar, .gp-side .gp-links, .gp-tip{display:none !important} .gp-canvas.fixed{height:auto} }
+@media print{ .gp-tabs, .gp-bar, .gp-side .gp-links, .gp-tip, .gp-x, .gp-intro .more{display:none !important} .gp-canvas.fixed{height:auto}
+  .gp-side.sheet{position:static; transform:none; width:auto; max-height:none; overflow:visible; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none} }
 </style>
 <link rel="stylesheet" href="assets/cosmos.css">
 <link rel="stylesheet" href="assets/site.css">
@@ -272,11 +309,14 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
 
   <!-- ① 写本の木 -->
   <section class="gp-view" id="view-tree" role="tabpanel" aria-labelledby="tab-tree">
-    <p class="gp-intro">
-      <span class="l-ja">13 の写本と、そこに収められた文書の構成です（HOME の文書一覧と同じ）。丸の面積は全文テキストの形態素の数を表します。写本を押すと開閉し、文書を押すと右に詳しい情報が出ます。キーボードでは矢印キーで移り、Enter で選びます。</span>
-      <span class="l-en">The 13 codices and the texts they contain (the same list as on the Home page). The area of each circle shows the number of morphemes in the full text. Click a codex to fold or unfold it, and a text to see its details on the right. With the keyboard, move with the arrow keys and choose with Enter.</span>
-      <span class="l-fr">Les 13 codices et les textes qu’ils contiennent (la même liste que sur l’accueil). L’aire de chaque cercle indique le nombre de morphèmes du texte intégral. Cliquez sur un codex pour le replier ou le déplier, sur un texte pour voir ses détails à droite. Au clavier, déplacez-vous avec les flèches et choisissez avec Entrée.</span>
-    </p>
+    <details class="gp-intro">
+      <summary><span class="l-ja">13 の写本と、そこに収められた文書の構成です（HOME の文書一覧と同じ）。</span><span class="l-en">The 13 codices and the texts they contain (the same list as on the Home page).</span><span class="l-fr">Les 13 codices et les textes qu’ils contiennent (la même liste que sur l’accueil).</span><span class="more"><span class="l-ja">見方と操作</span><span class="l-en">How to use</span><span class="l-fr">Mode d’emploi</span></span></summary>
+      <p>
+        <span class="l-ja">丸の面積は全文テキストの形態素の数を表します。写本を押すと開閉し、文書を押すと詳しい情報が出ます（広い画面では右の欄、狭い画面では画面の下）。キーボードでは矢印キーで移り、Enter で選びます。</span>
+        <span class="l-en">The area of each circle shows the number of morphemes in the full text. Click a codex to fold or unfold it, and a text to see its details (in the panel on the right, or at the bottom of a narrow screen). With the keyboard, move with the arrow keys and choose with Enter.</span>
+        <span class="l-fr">L’aire de chaque cercle indique le nombre de morphèmes du texte intégral. Cliquez sur un codex pour le replier ou le déplier, sur un texte pour voir ses détails (dans le panneau de droite, ou en bas d’un écran étroit). Au clavier, déplacez-vous avec les flèches et choisissez avec Entrée.</span>
+      </p>
+    </details>
     <div class="gp-bar">
       <span class="gp-seg" role="group" aria-label="並べ方 / Layout">
         <button type="button" id="treeH" aria-pressed="true"><span class="l-ja">横に広げる</span><span class="l-en">Left to right</span><span class="l-fr">De gauche à droite</span></button>
@@ -285,21 +325,24 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
       <button type="button" class="gp-btn" id="treeOpen"><span class="l-ja">すべて開く</span><span class="l-en">Unfold all</span><span class="l-fr">Tout déplier</span></button>
       <button type="button" class="gp-btn" id="treeClose"><span class="l-ja">すべて閉じる</span><span class="l-en">Fold all</span><span class="l-fr">Tout replier</span></button>
     </div>
-    <div class="gp-stage">
+    <div class="gp-stage lg">
+      <div class="gp-legend" id="treeLegend"></div>
       <div class="gp-canvas" id="treeBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
       <div class="gp-side" id="treeSide" role="region" aria-live="polite" aria-label="選んだもの / Selection"></div>
     </div>
-    <div class="gp-legend" id="treeLegend"></div>
     <details class="gp-table" id="treeTable"><summary><span class="l-ja">表で見る</span><span class="l-en">Show as a table</span><span class="l-fr">Afficher en tableau</span></summary><div class="gp-tw"></div></details>
   </section>
 
   <!-- ② 知識グラフ -->
   <section class="gp-view" id="view-kg" role="tabpanel" aria-labelledby="tab-kg" hidden>
-    <p class="gp-intro">
-      <span class="l-ja">写本・文書・作品・人名などを点で、そのあいだの関係を線で表します。関係は、写本への収録、同じ作品の別の写し、並行箇所、研究で論じられた関連、人名・地名などの出現（自動解析）の 5 種類です。点を押すと、つながりの一覧が右に出ます。点は引っぱって動かせ、図は Ctrl（Mac は ⌘）を押しながらのホイールか、右上の ＋／− で拡大縮小できます。</span>
-      <span class="l-en">Codices, texts, works and names are drawn as points, the relations between them as lines. There are five relations: a text belongs to a codex, copies of the same work, parallel passages, a connection discussed in the scholarly literature, and the occurrence of names (from the automatic analysis). Click a point to list its connections on the right. Drag points to move them; zoom with Ctrl (⌘ on a Mac) and the wheel, or with + / − at the top right.</span>
-      <span class="l-fr">Codices, textes, œuvres et noms sont des points, leurs relations des lignes. Il y a cinq relations : un texte appartient à un codex, copies d’une même œuvre, passages parallèles, lien étudié dans la littérature savante, et occurrence des noms (d’après l’analyse automatique). Cliquez sur un point pour lister ses liens à droite. Faites glisser les points pour les déplacer ; zoomez avec Ctrl (⌘ sur Mac) et la molette, ou avec + / − en haut à droite.</span>
-    </p>
+    <details class="gp-intro">
+      <summary><span class="l-ja">写本・文書・作品・人名などを点で、そのあいだの関係を線で表します。</span><span class="l-en">Codices, texts, works and names are drawn as points, the relations between them as lines.</span><span class="l-fr">Codices, textes, œuvres et noms sont des points, leurs relations des lignes.</span><span class="more"><span class="l-ja">見方と操作</span><span class="l-en">How to use</span><span class="l-fr">Mode d’emploi</span></span></summary>
+      <p>
+        <span class="l-ja">関係は、写本への収録、同じ作品の別の写し、並行箇所、研究で論じられた関連、人名・地名などの出現（自動解析）の 5 種類です。点を押すと、つながりの一覧が出ます（広い画面では右の欄、狭い画面では画面の下）。点は引っぱって動かせます。図は Ctrl（Mac は ⌘）を押しながらのホイール、上の ＋／−、タッチ画面では 2 本の指で拡大縮小できます。</span>
+        <span class="l-en">There are five relations: a text belongs to a codex, copies of the same work, parallel passages, a connection discussed in the scholarly literature, and the occurrence of names (from the automatic analysis). Click a point to list its connections (in the panel on the right, or at the bottom of a narrow screen). Drag points to move them. Zoom with Ctrl (⌘ on a Mac) and the wheel, with + / − above, or with two fingers on a touch screen.</span>
+        <span class="l-fr">Il y a cinq relations : un texte appartient à un codex, copies d’une même œuvre, passages parallèles, lien étudié dans la littérature savante, et occurrence des noms (d’après l’analyse automatique). Cliquez sur un point pour lister ses liens (dans le panneau de droite, ou en bas d’un écran étroit). Faites glisser les points pour les déplacer. Zoomez avec Ctrl (⌘ sur Mac) et la molette, avec + / − ci-dessus, ou à deux doigts sur un écran tactile.</span>
+      </p>
+    </details>
     <div class="gp-bar">
       <span class="gp-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="kgQ" type="search" autocomplete="off" spellcheck="false" list="kgList" data-ph-label
@@ -317,21 +360,24 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
       <button type="button" class="gp-btn" id="kgFit"><span class="l-ja">全体を表示</span><span class="l-en">Fit</span><span class="l-fr">Tout voir</span></button>
       <button type="button" class="gp-btn" id="kgRelayout"><span class="l-ja">並べ直す</span><span class="l-en">Re-layout</span><span class="l-fr">Réorganiser</span></button>
     </div>
-    <div class="gp-stage">
+    <div class="gp-stage lg">
+      <div class="gp-legend" id="kgLegend"></div>
       <div class="gp-canvas fixed pan" id="kgBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
       <div class="gp-side" id="kgSide" role="region" aria-live="polite" aria-label="選んだ点 / Selected point"></div>
     </div>
-    <div class="gp-legend" id="kgLegend"></div>
     <details class="gp-table" id="kgTable"><summary><span class="l-ja">表で見る（すべての関係）</span><span class="l-en">Show as a table (all relations)</span><span class="l-fr">Afficher en tableau (toutes les relations)</span></summary><div class="gp-tw"></div></details>
   </section>
 
   <!-- ③ 係り受けの木 -->
   <section class="gp-view" id="view-dep" role="tabpanel" aria-labelledby="tab-dep" hidden>
-    <p class="gp-intro">
-      <span class="l-ja">全文テキストの文（セグメント）ごとに、形態素を枠、係り受けを線で示します。上にあるのが係り先（主要部）で、線の上の略号は関係の種類（Universal Dependencies）です。形態素を押すと、右に品詞・レンマ・語義が出ます。上の本文では、語群（空白で区切った単位）の中の形態素の区切りを点線で示しています。</span>
-      <span class="l-en">For each sentence (segment) of the full texts, morphemes are boxes and dependencies are lines. The head sits above its dependents; the label on each line is the relation (Universal Dependencies). Click a morpheme to see its part of speech, lemma and sense on the right. In the text above the tree, dotted lines mark the morpheme boundaries inside each bound group (the units separated by spaces).</span>
-      <span class="l-fr">Pour chaque phrase (segment) des textes intégraux, les morphèmes sont des cases et les dépendances des lignes. La tête est au-dessus de ses dépendants ; l’étiquette de chaque ligne est la relation (Universal Dependencies). Cliquez sur un morphème pour voir sa catégorie, son lemme et son sens à droite. Dans le texte au-dessus de l’arbre, des pointillés séparent les morphèmes à l’intérieur de chaque groupe lié (les unités séparées par des espaces).</span>
-    </p>
+    <details class="gp-intro">
+      <summary><span class="l-ja">全文テキストの文（セグメント）ごとに、形態素を枠、係り受けを線で示します。</span><span class="l-en">For each sentence (segment) of the full texts, morphemes are boxes and dependencies are lines.</span><span class="l-fr">Pour chaque phrase (segment) des textes intégraux, les morphèmes sont des cases et les dépendances des lignes.</span><span class="more"><span class="l-ja">見方と操作</span><span class="l-en">How to use</span><span class="l-fr">Mode d’emploi</span></span></summary>
+      <p>
+        <span class="l-ja">上にあるのが係り先（主要部）で、線の上の略号は関係の種類（Universal Dependencies）です。形態素を押すと、品詞・レンマ・語義が出ます（広い画面では右の欄、狭い画面では画面の下）。上の本文では、語群（空白で区切った単位）の中の形態素の区切りを点線で示しています。図が枠より広いときは、〈全体を表示〉で枠の幅に合わせて縮めます。〈縦に並べる〉では、形態素を語順に 1 行ずつ並べて根からの深さを字下げで示し、係り先と係る語を左の線で結びます。関係の略号は枠の右です（狭い画面での初めの並べ方。矢印キーは ↑↓ で語順、← で係り先、→ で係る語へ）。</span>
+        <span class="l-en">The head sits above its dependents; the label on each line is the relation (Universal Dependencies). Click a morpheme to see its part of speech, lemma and sense (in the panel on the right, or at the bottom of a narrow screen). In the text above the tree, dotted lines mark the morpheme boundaries inside each bound group (the units separated by spaces). When a tree is wider than its frame, “Fit” shrinks it to the width of the frame. “Top to bottom” lists the morphemes one per line in text order, indented by their depth from the root, with lines on the left joining each head to its dependents and the relation to the right of each box (the default on narrow screens; the arrow keys then go ↑↓ in text order, ← to the head, → to a dependent).</span>
+        <span class="l-fr">La tête est au-dessus de ses dépendants ; l’étiquette de chaque ligne est la relation (Universal Dependencies). Cliquez sur un morphème pour voir sa catégorie, son lemme et son sens (dans le panneau de droite, ou en bas d’un écran étroit). Dans le texte au-dessus de l’arbre, des pointillés séparent les morphèmes à l’intérieur de chaque groupe lié (les unités séparées par des espaces). Quand un arbre dépasse son cadre, « Tout voir » le réduit à la largeur du cadre. « De haut en bas » liste les morphèmes un par ligne dans l’ordre du texte, en retrait selon leur profondeur depuis la racine ; des traits à gauche relient chaque tête à ses dépendants et la relation figure à droite de chaque case (par défaut sur les écrans étroits ; les flèches suivent alors l’ordre du texte avec ↑↓, mènent ← à la tête et → à un dépendant).</span>
+      </p>
+    </details>
     <div class="gp-bar">
       <label class="gp-docpick"><span class="k"><span class="l-ja">文書</span><span class="l-en">Text</span><span class="l-fr">Texte</span></span><select id="depDoc"></select></label>
       <span class="gp-seg" role="group" aria-label="文 / Sentence">
@@ -347,10 +393,18 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
         <button type="button" id="depHitNext" aria-label="次の一致 / Next match">›</button>
       </span>
       <span class="k" id="depHitN" role="status"></span>
-      <span class="gp-sp"></span>
-      <label><input type="checkbox" id="depGloss"><span class="l-ja">語義も出す</span><span class="l-en">Show senses</span><span class="l-fr">Afficher les sens</span></label>
-      <button type="button" class="gp-btn icon" id="depOut" aria-label="縮小 / Zoom out" title="縮小 / Zoom out">−</button>
-      <button type="button" class="gp-btn icon" id="depIn" aria-label="拡大 / Zoom in" title="拡大 / Zoom in">＋</button>
+      <span class="gp-opts">
+        <label><input type="checkbox" id="depGloss"><span class="l-ja">語義も出す</span><span class="l-en">Show senses</span><span class="l-fr">Afficher les sens</span></label>
+        <span class="gp-seg" role="group" aria-label="並べ方 / Layout">
+          <button type="button" id="depH" aria-pressed="true"><span class="l-ja">横に広げる</span><span class="l-en">Left to right</span><span class="l-fr">De gauche à droite</span></button>
+          <button type="button" id="depV" aria-pressed="false"><span class="l-ja">縦に並べる</span><span class="l-en">Top to bottom</span><span class="l-fr">De haut en bas</span></button>
+        </span>
+        <span class="gp-zoom" id="depZoom">
+          <button type="button" class="gp-btn icon" id="depOut" aria-label="縮小 / Zoom out" title="縮小 / Zoom out">−</button>
+          <button type="button" class="gp-btn icon" id="depIn" aria-label="拡大 / Zoom in" title="拡大 / Zoom in">＋</button>
+          <button type="button" class="gp-btn" id="depFit" aria-pressed="false"><span class="l-ja">全体を表示</span><span class="l-en">Fit</span><span class="l-fr">Tout voir</span></button>
+        </span>
+      </span>
     </div>
     <div class="dep-text" id="depText" lang="cop"></div>
     <div class="dep-meta" id="depMeta"></div>
@@ -363,11 +417,14 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
 
   <!-- ④ レンマのつながり -->
   <section class="gp-view" id="view-lex" role="tabpanel" aria-labelledby="tab-lex" hidden>
-    <p class="gp-intro">
-      <span class="l-ja">コーパス全体の係り受けから、内容語のレンマどうしの結びつきを数えました。中央の語に係る語（主語・目的語・修飾語など）を右に、中央の語が係る先を左に置き、関係の種類ごとに区切って並べます。線の太さは回数です。周りの語を押すと、その語が中央に来ます。一覧の〈例〉を押すと、その文の係り受けの木を開きます。</span>
-      <span class="l-en">Links between the lemmas of content words, counted from the dependencies of the whole corpus. Words that depend on the central word (its subjects, objects, modifiers…) are on the right; the words it depends on are on the left, grouped by kind of relation. Line width shows how often. Click a surrounding word to bring it to the centre; click an “example” in the list to open the dependency tree of that sentence.</span>
-      <span class="l-fr">Liens entre les lemmes des mots pleins, comptés à partir des dépendances de tout le corpus. Les mots qui dépendent du mot central (sujets, objets, modifieurs…) sont à droite ; ceux dont il dépend sont à gauche, regroupés par type de relation. L’épaisseur des lignes indique la fréquence. Cliquez sur un mot pour le placer au centre ; cliquez sur un « exemple » de la liste pour ouvrir l’arbre de dépendances de la phrase.</span>
-    </p>
+    <details class="gp-intro">
+      <summary><span class="l-ja">コーパス全体の係り受けから、内容語のレンマどうしの結びつきを数えました。</span><span class="l-en">Links between the lemmas of content words, counted from the dependencies of the whole corpus.</span><span class="l-fr">Liens entre les lemmes des mots pleins, comptés à partir des dépendances de tout le corpus.</span><span class="more"><span class="l-ja">見方と操作</span><span class="l-en">How to use</span><span class="l-fr">Mode d’emploi</span></span></summary>
+      <p>
+        <span class="l-ja">中央の語に係る語（主語・目的語・修飾語など）を右に、中央の語が係る先を左に置き、関係の種類ごとに区切って並べます。線の太さは回数です。周りの語を押すと、その語が中央に来ます。一覧の〈例〉を押すと、その文の係り受けの木を開きます。</span>
+        <span class="l-en">Words that depend on the central word (its subjects, objects, modifiers…) are on the right; the words it depends on are on the left, grouped by kind of relation. Line width shows how often. Click a surrounding word to bring it to the centre; click an “example” in the list to open the dependency tree of that sentence.</span>
+        <span class="l-fr">Les mots qui dépendent du mot central (sujets, objets, modifieurs…) sont à droite ; ceux dont il dépend sont à gauche, regroupés par type de relation. L’épaisseur des lignes indique la fréquence. Cliquez sur un mot pour le placer au centre ; cliquez sur un « exemple » de la liste pour ouvrir l’arbre de dépendances de la phrase.</span>
+      </p>
+    </details>
     <div class="gp-bar">
       <span class="gp-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input id="lxQ" type="search" autocomplete="off" spellcheck="false" data-ph-label
@@ -381,11 +438,11 @@ html[data-mode="light"] .gp-tw th{background:#f5efe2}
     </div>
     <div class="lx-sugg" id="lxSugg" role="list" aria-label="候補 / Suggestions"></div>
     <nav class="lx-crumbs" id="lxCrumbs" aria-label="たどった語 / Visited words"></nav>
-    <div class="gp-stage">
+    <div class="gp-stage lg">
+      <div class="gp-legend" id="lxLegend"></div>
       <div class="gp-canvas fixed" id="lxBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
       <div class="gp-side" id="lxSide" role="region" aria-live="polite" aria-label="中央の語 / Central word"></div>
     </div>
-    <div class="gp-legend" id="lxLegend"></div>
     <details class="gp-table" id="lxTable"><summary><span class="l-ja">表で見る（中央の語のすべての結びつき）</span><span class="l-en">Show as a table (all links of the central word)</span><span class="l-fr">Afficher en tableau (tous les liens du mot central)</span></summary><div class="gp-tw"></div></details>
   </section>
 

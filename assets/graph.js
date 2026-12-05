@@ -69,6 +69,7 @@ const TX = {
   times: [" 回", "×", " fois"],
   none: ["ありません", "None", "Aucun"],
   parts: ["分けた部分", "Parts", "Parties"],
+  close: ["閉じる", "Close", "Fermer"],
 };
 const STATUS = {avail: ["公開", "Online", "En ligne"], draft: ["暫定", "Draft", "Provisoire"], text: ["未注釈", "Text only", "Texte seul"], soon: ["準備中", "Soon", "À venir"]};
 const STATUS_LONG = {
@@ -197,7 +198,10 @@ function fontsReady() {
 /* ---- ツールチップ（<html> の直下。body のフェードインの transform の影響を受けない） ---- */
 const tip = h("div", {class: "gp-tip", role: "tooltip", id: "gpTip"});
 H.appendChild(tip);
+/* tipMute: この時刻まではふきだしを出さない（狭い画面で下のカードを開いた直後。図を描き直すと、押した所の新しい要素にマウスが乗ったことになるため） */
+let tipMute = 0;
 function tipShow(x, y, build) {
+  if (performance.now() < tipMute) return;
   clear(tip);
   build(tip);
   tip.classList.add("on");
@@ -270,6 +274,26 @@ const A = (href, label, ext) => h("a", Object.assign({href}, ext ? {target: "_bl
 const searchHref = lemma => "search.html?q=" + encodeURIComponent(lemma) + "&f=l&scope=all";
 const lexiconHref = id => "lexicon.html#" + encodeURIComponent(id);
 function dl(rows) { return h("dl", null, rows.filter(r => r && r[1] !== "" && r[1] != null).map(r => [h("dt", null, r[0]), h("dd", null, r[1])])); }
+/* 横の欄が図の下に回る幅（graph.html の 1,100px 未満）では、選んだものの情報を画面の下のカードに出す（.gp-side.sheet）。
+   × か Esc で閉じると選択も外れる（close(back): back なら、閉じたあと選んでいた点にフォーカスを戻す）。
+   選んだ点がカードの陰に入るときは、ページを送って見えるようにする */
+const NARROW = window.matchMedia ? matchMedia("(max-width: 1099.98px)") : {matches: false};
+function sheet(side, on, close) {
+  side.classList.toggle("sheet", !!on);
+  if (on && NARROW.matches) { tipHide(); tipMute = performance.now() + 500; }   // 押した語のふきだしは、同じことを書いたカードと重なるので消す
+  side.gpClose = on ? close : null;
+  if (on) side.prepend(h("button", {type: "button", class: "gp-x", title: T3(TX.close), "aria-label": T3(TX.close), onclick: e => close(e.detail === 0)}, "×"));
+}
+function keepAbove(el) {
+  if (!el || !NARROW.matches) return;
+  requestAnimationFrame(() => {
+    const view = el.isConnected && el.closest(".gp-view"), side = view && view.querySelector(".gp-side.sheet");
+    if (!side) return;
+    const top = side.getBoundingClientRect().top, r = el.getBoundingClientRect(), bar = $("#sitebar"), nav = bar ? bar.getBoundingClientRect().bottom : 0;
+    if (r.bottom > top - 12) window.scrollBy(0, Math.max(0, Math.min(r.bottom - top + 24, r.top - nav - 12)));
+    else if (r.top < nav + 8) window.scrollBy(0, r.top - nav - 16);
+  });
+}
 
 /* graph.json から引く表 */
 const G = {};
@@ -547,7 +571,7 @@ function renderTree() {
   svg.addEventListener("mouseover", e => { const g = e.target.closest(".node"); if (g) treeHover(g.getAttribute("data-id"), e); });
   svg.addEventListener("mousemove", e => { if (tip.classList.contains("on")) tipShow(e.clientX, e.clientY, b => treeTip(TREE.nodes.get(TREE.hover), b)); });
   svg.addEventListener("mouseleave", () => { treeHover(null); });
-  svg.addEventListener("focusin", e => { const g = e.target.closest(".node"); if (g) { treeHover(g.getAttribute("data-id")); tipFor(g, b => treeTip(TREE.nodes.get(g.getAttribute("data-id")), b)); } });
+  svg.addEventListener("focusin", e => { const g = e.target.closest(".node"); if (g) { treeHover(g.getAttribute("data-id")); if (g.matches(":focus-visible")) tipFor(g, b => treeTip(TREE.nodes.get(g.getAttribute("data-id")), b)); } });   // ふきだしはキーボードで移ったときだけ（押したときは横の欄か下のカードに出る）
   svg.addEventListener("focusout", () => { treeHover(null); });
   if (TREE.sel) treeHi(TREE.sel, "sel");
 }
@@ -597,7 +621,7 @@ function treeActivate(id, toggle) {
   treeSide();
   writeUrl();
   const g = $(`#treeBox .node[data-id="${CSS.escape(id)}"]`);
-  if (g) g.focus({preventScroll: true});
+  if (g) { g.focus({preventScroll: true}); keepAbove(g); }
 }
 function treeSelect(id, scroll) {
   const n = TREE.nodes.get(id);
@@ -607,7 +631,15 @@ function treeSelect(id, scroll) {
   TREE.sel = id; TREE.focus = id;
   renderTree(); treeSide(); writeUrl();
   const g = $(`#treeBox .node[data-id="${CSS.escape(id)}"]`);
-  if (g) { if (scroll) g.scrollIntoView({block: "nearest", inline: "nearest"}); g.focus({preventScroll: true}); }
+  if (g) { if (scroll) g.scrollIntoView({block: "nearest", inline: "nearest"}); g.focus({preventScroll: true}); keepAbove(g); }
+}
+/* 画面の下のカードを閉じる: 選択を外して、横の欄を全体のまとめに戻す */
+function treeClose(back) {
+  const id = TREE.sel;
+  TREE.sel = null;
+  renderTree(); treeSide(); writeUrl();
+  const g = back && id && $(`#treeBox .node[data-id="${CSS.escape(id)}"]`);
+  if (g) g.focus({preventScroll: true});
 }
 function treeKey(e) {
   const vis = treeVisible(), i = vis.findIndex(n => n.id === TREE.focus), n = vis[i];
@@ -643,6 +675,11 @@ function treeKey(e) {
 function treeSide() {
   const side = clear($("#treeSide"));
   const n = TREE.nodes.get(TREE.sel || "root") || TREE.root;
+  treeSideFill(side, n);
+  // 狭い画面のカードにするのは文書と分けた部分だけ（写本は押すと開閉するので、カードを出すと邪魔になる。写本の中身は木に見えている）
+  sheet(side, n.kind === "tract" || n.kind === "part", treeClose);
+}
+function treeSideFill(side, n) {
   if (n.kind === "root") {
     const g = DATA.graph;
     const all = g.codices.flatMap(c => c.tractates), counted = all.filter(t => t.counted !== false);
@@ -1133,10 +1170,20 @@ function kgSelect(id, center) {
   if (center && KG.sel) kgFit(KG.sel);
   kgSide();
   writeUrl();
+  if (KG.sel) keepAbove(KG.byId.get(KG.sel).el);
+}
+/* 画面の下のカードを閉じる（点の選択を外す）。キーボードで閉じたときは、点を探す欄へ */
+function kgClose(back) {
+  kgSelect(null);
+  if (back) $("#kgQ").focus();
 }
 function kgSide() {
   const side = clear($("#kgSide"));
   const n = KG.sel && KG.byId.get(KG.sel);
+  kgSideFill(side, n);
+  sheet(side, !!n, kgClose);
+}
+function kgSideFill(side, n) {
   if (!n) {
     const g = DATA.graph;
     side.append(h("h3", null, T3(["知識グラフ", "Knowledge graph", "Graphe de connaissances"])),
@@ -1201,7 +1248,9 @@ function kgLegend() {
 /* ============================================================
    ③ 係り受けの木
    ============================================================ */
-const DEP = {doc: null, sents: null, sent: null, sel: 0, hl: [], sub: 0, zoom: 1, hits: [], q: "", wired: false, loading: null};
+/* zoom: −／＋ で決めた倍率。fit: 〈全体を表示〉が押されている間は、文ごとに枠の幅に合わせて縮める（0.35〜1 倍）。k: いま描いている倍率 */
+/* layout: 〈横に広げる〉"h"・〈縦に並べる〉"v" で選んだ並べ方（null なら枠の幅で決める）。vert: いまの描き方が縦か。shown: いま描いている形態素 */
+const DEP = {doc: null, sents: null, sent: null, sel: 0, hl: [], sub: 0, zoom: 1, fit: false, k: 1, layout: null, vert: false, bw: 0, shown: null, hits: [], q: "", wired: false, loading: null};
 function parseConllu(text) {
   const out = [];
   let cur = null;
@@ -1276,8 +1325,19 @@ function wireDep() {
   $("#depPrev").addEventListener("click", () => depStep(-1));
   $("#depNext").addEventListener("click", () => depStep(1));
   $("#depS").addEventListener("change", e => { const i = parseInt(e.target.value, 10); if (DEP.sents) depShow(Math.max(1, Math.min(DEP.sents.length, i || 1)) - 1, 0); });
-  $("#depIn").addEventListener("click", () => { DEP.zoom = Math.min(2, DEP.zoom * 1.2); depRender(); });
-  $("#depOut").addEventListener("click", () => { DEP.zoom = Math.max(0.35, DEP.zoom / 1.2); depRender(); });
+  /* −／＋ は、いま見えている所の真ん中を保ったまま拡大縮小する（〈全体を表示〉は外れる） */
+  const zoom = f => {
+    const box = $("#depBox"), c = box.scrollWidth > box.clientWidth ? (box.scrollLeft + box.clientWidth / 2) / box.scrollWidth : 0.5;
+    DEP.zoom = Math.max(0.35, Math.min(2, (DEP.k || DEP.zoom) * f));
+    depFitMode(false);
+    depRender();
+    box.scrollLeft = Math.max(0, c * box.scrollWidth - box.clientWidth / 2);
+  };
+  $("#depIn").addEventListener("click", () => zoom(1.2));
+  $("#depOut").addEventListener("click", () => zoom(1 / 1.2));
+  $("#depFit").addEventListener("click", () => { depFitMode(!DEP.fit); depRender(); });
+  $("#depH").addEventListener("click", () => { DEP.layout = "h"; depRender(); });
+  $("#depV").addEventListener("click", () => { DEP.layout = "v"; depRender(); });
   $("#depGloss").addEventListener("change", () => { if ($("#depGloss").checked) loadLex().then(depRender); else depRender(); });
   const q = $("#depQ");
   let timer = 0;
@@ -1286,6 +1346,7 @@ function wireDep() {
   $("#depHitPrev").addEventListener("click", () => depHitStep(-1));
   $("#depHitNext").addEventListener("click", () => depHitStep(1));
 }
+function depFitMode(on) { DEP.fit = !!on; $("#depFit").setAttribute("aria-pressed", DEP.fit ? "true" : "false"); }
 function depOpen(key, s, w, hl) {
   const d = G.doc.get(key);
   DEP.doc = d;
@@ -1347,14 +1408,24 @@ function depSubtree(s, root) {
   while (st.length) { const x = st.pop(); (kids.get(x) || []).forEach(k => { if (!out.has(k)) { out.add(k); st.push(k); } }); }
   return out;
 }
+/* 縦に並べるか。〈横に広げる〉〈縦に並べる〉で選んでいなければ、枠が狭い（560px 未満。写本の木が字下げになるのと同じ幅）ときは縦 */
+function depVertical(box) {
+  if (DEP.layout) return DEP.layout === "v";
+  return (box.clientWidth || document.documentElement.clientWidth) < 560;
+}
 function depRender() {
   const s = DEP.sent;
   if (!s) return;
   const box = clear($("#depBox"));
   const gloss = $("#depGloss").checked;
   const only = DEP.sub ? depSubtree(s, DEP.sub) : null;
-  const toks = only ? s.toks.filter(t => only.has(t.id)) : s.toks;
+  const toks = DEP.shown = only ? s.toks.filter(t => only.has(t.id)) : s.toks;
   const inSet = new Set(toks.map(t => t.id));
+  const vert = DEP.vert = depVertical(box);
+  DEP.bw = box.clientWidth;
+  $("#depH").setAttribute("aria-pressed", vert ? "false" : "true");
+  $("#depV").setAttribute("aria-pressed", vert ? "true" : "false");
+  $("#depZoom").hidden = vert;   // 縦は枠の幅に合わせて字下げを決め、いつも等倍で描く（拡大縮小なし）
   // 深さ（根からの段）
   const kids = new Map();
   toks.forEach(t => { const hd = inSet.has(t.head) ? t.head : 0; if (!kids.has(hd)) kids.set(hd, []); kids.get(hd).push(t); });
@@ -1362,47 +1433,97 @@ function depRender() {
   while (q.length) { const [t, d] = q.shift(); if (depth.has(t.id)) continue; depth.set(t.id, d); (kids.get(t.id) || []).forEach(k => q.push([k, d + 1])); }
   toks.forEach(t => { if (!depth.has(t.id)) depth.set(t.id, 0); });   // 念のため（循環など）
   const maxD = Math.max(0, ...depth.values());
-  const LV = gloss ? 84 : 70, BH = gloss ? 50 : 38, TOP = 40, PAD = 16, GAP = 8;
   const hitFn = DEP.q && DEP.hitFn ? DEP.hitFn : null;
-  let x = PAD;
-  const pos = new Map();
-  toks.forEach(t => {
-    const gl = gloss ? glossShort(t) : "";
-    const w = Math.max(tw(t.form, 15, true), tw(t.pos + (t.grc ? " · grc" : ""), 10), gl ? tw(gl, 10) : 0, 22) + 16;
-    pos.set(t.id, {x: x + w / 2, y: TOP + depth.get(t.id) * LV + BH / 2, w, gl});
-    x += w + GAP;
-  });
-  const W = x - GAP + PAD, Hh = TOP + maxD * LV + BH + PAD + 6;
-  const svg = sv("svg", {viewBox: `0 0 ${W} ${Hh}`, width: (W * DEP.zoom).toFixed(0), height: (Hh * DEP.zoom).toFixed(0), role: "tree",
-    "aria-label": L3(`文 ${s.n} の係り受けの木（${toks.length} 形態素）`, `Dependency tree of sentence ${s.n} (${toks.length} morphemes)`, `Arbre de dépendances de la phrase ${s.n} (${toks.length} morphèmes)`)});
-  const ge = sv("g", {"aria-hidden": "true"}), gn = sv("g");
-  svg.append(ge, gn);
   const sel = DEP.sel && inSet.has(DEP.sel) ? DEP.sel : 0;
   const subSel = sel ? depSubtree(s, sel) : null;
-  toks.forEach(t => {
-    const p = pos.get(t.id), hd = inSet.has(t.head) ? pos.get(t.head) : null;
-    const hl = sel && (t.id === sel || t.head === sel && false);
-    if (hd) {
-      const y0 = hd.y + BH / 2, y1 = p.y - BH / 2 - 14, my = (y0 + y1) / 2;
-      ge.append(sv("path", {class: "dep-edge" + (t.id === sel ? " hl" : ""), d: `M${hd.x},${y0}C${hd.x},${my} ${p.x},${my} ${p.x},${y1}L${p.x},${p.y - BH / 2}`}));
-      ge.append(sv("text", {class: "dep-rel halo" + (t.id === sel ? " hl" : ""), x: p.x, y: p.y - BH / 2 - 4, "text-anchor": "middle"}, t.rel));
-    } else {
-      ge.append(sv("path", {class: "dep-edge" + (hl ? " hl" : ""), d: `M${p.x},${p.y - BH / 2 - 14}L${p.x},${p.y - BH / 2}`}));
-      ge.append(sv("text", {class: "dep-root halo", x: p.x, y: p.y - BH / 2 - 17, "text-anchor": "middle"}, only && t.id === DEP.sub ? t.rel : "root"));
-    }
-  });
+  const avail = box.clientWidth - 2;
+  const pos = new Map(), ge = sv("g", {"aria-hidden": "true"}), gn = sv("g");
+  let W, Hh, k, BH, PAD, ROW = 0;
+  if (vert) {
+    /* 縦: 語順に 1 行 1 形態素。字下げが根からの深さ。係り先の枠の左下から線を下ろし（前にある語へは上げ）、
+       右に折れて係る語の枠へ。関係の名前は枠の右。木が交差しなければ、線は間の行の枠の左を通る */
+    const TOP = 6;
+    ROW = gloss ? 46 : 34; BH = gloss ? 38 : 26; PAD = 12;
+    const rows = toks.map(t => {
+      const gl = gloss ? glossShort(t) : "", pt = t.pos + (t.grc ? " · grc" : ""), fw = tw(t.form, 15, true);
+      const lab = inSet.has(t.head) ? t.rel : only && t.id === DEP.sub ? t.rel : "root";
+      return {gl, pt, fw, w: Math.max(fw + 6 + tw(pt, 10), gl ? tw(gl, 10) : 0, 22) + 16, lab, lw: tw(lab, 10)};
+    });
+    // 字下げの幅（12〜18）: いちばん深い行まで枠に収まる範囲で広く
+    const room = (avail > 0 ? avail : 340) - 2 * PAD;
+    let IND = 18;
+    toks.forEach((t, i) => { const d = depth.get(t.id), r = rows[i]; if (d) IND = Math.min(IND, Math.floor((room - r.w - 6 - r.lw) / d)); });
+    IND = Math.max(12, IND);
+    const TX = Math.round(IND * 0.45), R = Math.max(2, Math.min(5, IND - TX - 2));
+    W = 0;
+    toks.forEach((t, i) => {
+      const r = rows[i], x0 = PAD + depth.get(t.id) * IND;
+      pos.set(t.id, Object.assign(r, {x0, y: TOP + i * ROW + ROW / 2}));
+      W = Math.max(W, x0 + r.w + 6 + r.lw + PAD);
+    });
+    if (avail > W) W = avail;   // 行は枠の右端まで（どこを押してもその形態素を選ぶ）
+    Hh = TOP * 2 + toks.length * ROW;
+    k = 1;
+    const hot = [];   // 選んだ語への線は、兄弟の線に隠れないよう最後に描く
+    toks.forEach(t => {
+      const p = pos.get(t.id), hd = inSet.has(t.head) ? pos.get(t.head) : null, on = t.id === sel;
+      if (hd) {
+        const x = hd.x0 + TX, dn = p.y > hd.y ? 1 : -1;
+        const e = sv("path", {class: "dep-edge" + (on ? " hl" : ""), d: `M${x},${hd.y + dn * BH / 2}V${p.y - dn * R}Q${x},${p.y} ${x + R},${p.y}H${p.x0}`});
+        if (on) hot.push(e); else ge.append(e);
+      }
+      ge.append(sv("text", {class: (hd ? "dep-rel" : "dep-root") + " halo" + (on && hd ? " hl" : ""), x: p.x0 + p.w + 6, y: p.y + 3.5}, p.lab));
+    });
+    ge.append(...hot);
+  } else {
+    const LV = gloss ? 84 : 70, TOP = 40, GAP = 8;
+    BH = gloss ? 50 : 38; PAD = 16;
+    let x = PAD;
+    toks.forEach(t => {
+      const gl = gloss ? glossShort(t) : "";
+      const w = Math.max(tw(t.form, 15, true), tw(t.pos + (t.grc ? " · grc" : ""), 10), gl ? tw(gl, 10) : 0, 22) + 16;
+      pos.set(t.id, {x: x + w / 2, y: TOP + depth.get(t.id) * LV + BH / 2, w, gl});
+      x += w + GAP;
+    });
+    W = x - GAP + PAD; Hh = TOP + maxD * LV + BH + PAD + 6;
+    k = DEP.k = DEP.fit && avail > 0 ? Math.max(0.35, Math.min(1, avail / W)) : DEP.zoom;
+    toks.forEach(t => {
+      const p = pos.get(t.id), hd = inSet.has(t.head) ? pos.get(t.head) : null, on = t.id === sel;
+      if (hd) {
+        const y0 = hd.y + BH / 2, y1 = p.y - BH / 2 - 14, my = (y0 + y1) / 2;
+        ge.append(sv("path", {class: "dep-edge" + (on ? " hl" : ""), d: `M${hd.x},${y0}C${hd.x},${my} ${p.x},${my} ${p.x},${y1}L${p.x},${p.y - BH / 2}`}));
+        ge.append(sv("text", {class: "dep-rel halo" + (on ? " hl" : ""), x: p.x, y: p.y - BH / 2 - 4, "text-anchor": "middle"}, t.rel));
+      } else {
+        ge.append(sv("path", {class: "dep-edge" + (on ? " hl" : ""), d: `M${p.x},${p.y - BH / 2 - 14}L${p.x},${p.y - BH / 2}`}));
+        ge.append(sv("text", {class: "dep-root halo", x: p.x, y: p.y - BH / 2 - 17, "text-anchor": "middle"}, only && t.id === DEP.sub ? t.rel : "root"));
+      }
+    });
+  }
+  const svg = sv("svg", {viewBox: `0 0 ${W} ${Hh}`, width: (W * k).toFixed(0), height: (Hh * k).toFixed(0), role: "tree",
+    "aria-label": L3(`文 ${s.n} の係り受けの木（${toks.length} 形態素）`, `Dependency tree of sentence ${s.n} (${toks.length} morphemes)`, `Arbre de dépendances de la phrase ${s.n} (${toks.length} morphèmes)`)});
+  svg.append(ge, gn);
   toks.forEach(t => {
     const p = pos.get(t.id);
     const cls = "node dep-node" + (t.id === sel ? " sel" : "") + (subSel && subSel.has(t.id) && t.id !== sel ? " sub" : "")
       + (DEP.hl.indexOf(t.id) >= 0 || hitFn && hitFn(t) ? " hit" : "");
     const g = sv("g", {class: cls, "data-id": t.id, role: "treeitem", tabindex: t.id === (sel || DEP.focus || toks[0].id) ? 0 : -1,
       "aria-level": depth.get(t.id) + 1, "aria-selected": t.id === sel ? "true" : "false",
-      "aria-label": t.form + "、" + (t.lemma || "") + "、" + t.pos + "、" + udName(t.rel), transform: `translate(${p.x},${p.y})`});
-    g.append(sv("rect", {class: "box", x: -p.w / 2, y: -BH / 2, width: p.w, height: BH, rx: 7}));
-    g.append(sv("text", {class: "form cop", y: gloss ? -9 : -3, "text-anchor": "middle"}, t.form));
-    g.append(sv("text", {class: "pos", y: gloss ? 7 : 12, "text-anchor": "middle"}, t.pos + (t.grc ? " · grc" : "")));
-    if (gloss && p.gl) g.append(sv("text", {class: "gl", y: 20, "text-anchor": "middle"}, p.gl));
-    g.append(sv("rect", {class: "ring", x: -p.w / 2 - 3, y: -BH / 2 - 3, width: p.w + 6, height: BH + 6, rx: 9}));
+      "aria-label": t.form + "、" + (t.lemma || "") + "、" + t.pos + "、" + udName(t.rel), transform: vert ? `translate(${p.x0},${p.y})` : `translate(${p.x},${p.y})`});
+    if (vert) {
+      // 行全体を押せるように（指で押しやすく）。枠は左端から、語形の右に品詞、語義は 2 行目
+      g.append(sv("rect", {class: "row", x: PAD - p.x0, y: -ROW / 2, width: W - 2 * PAD, height: ROW}));
+      g.append(sv("rect", {class: "box", x: 0, y: -BH / 2, width: p.w, height: BH, rx: 7}));
+      g.append(sv("text", {class: "form cop", x: 8, y: gloss ? -3 : 5}, t.form));
+      g.append(sv("text", {class: "pos", x: 14 + p.fw, y: gloss ? -3 : 5}, p.pt));
+      if (gloss && p.gl) g.append(sv("text", {class: "gl", x: 8, y: 13}, p.gl));
+      g.append(sv("rect", {class: "ring", x: -3, y: -BH / 2 - 3, width: p.w + 6, height: BH + 6, rx: 9}));
+    } else {
+      g.append(sv("rect", {class: "box", x: -p.w / 2, y: -BH / 2, width: p.w, height: BH, rx: 7}));
+      g.append(sv("text", {class: "form cop", y: gloss ? -9 : -3, "text-anchor": "middle"}, t.form));
+      g.append(sv("text", {class: "pos", y: gloss ? 7 : 12, "text-anchor": "middle"}, t.pos + (t.grc ? " · grc" : "")));
+      if (gloss && p.gl) g.append(sv("text", {class: "gl", y: 20, "text-anchor": "middle"}, p.gl));
+      g.append(sv("rect", {class: "ring", x: -p.w / 2 - 3, y: -BH / 2 - 3, width: p.w + 6, height: BH + 6, rx: 9}));
+    }
     gn.append(g);
   });
   box.append(svg);
@@ -1412,7 +1533,7 @@ function depRender() {
   svg.addEventListener("mousemove", e => { const g = e.target.closest(".node"); if (g) depTipFor(+g.getAttribute("data-id"), e); else tipHide(); });
   svg.addEventListener("mouseleave", tipHide);
   depText(); depMeta(toks.length); depSide(); depTable();
-  if (sel) { const g = svg.querySelector(`.node[data-id="${sel}"]`); if (g && DEP.scrollTo) { g.scrollIntoView({block: "nearest", inline: "center"}); } }
+  if (sel) { const g = svg.querySelector(`.node[data-id="${sel}"]`); if (g && DEP.scrollTo) { g.scrollIntoView({block: "nearest", inline: vert ? "nearest" : "center"}); } }
   DEP.scrollTo = false;
 }
 function glossShort(t) { const g = glossOf(t.lemma, t.pos); return g.length > 18 ? g.slice(0, 17) + "…" : g; }
@@ -1429,18 +1550,28 @@ function depSelect(id, fromKey) {
   depRender();
   writeUrl();
   const g = $(`#depBox .node[data-id="${id}"]`);
-  if (g) g.focus({preventScroll: !fromKey});
+  if (g) { g.focus({preventScroll: !fromKey}); if (DEP.sel) keepAbove(g); }
+}
+/* 画面の下のカードを閉じる（形態素の選択を外す） */
+function depClose(back) {
+  const id = DEP.sel;
+  DEP.sel = 0;
+  depRender(); writeUrl();
+  const g = back && id && $(`#depBox .node[data-id="${id}"]`);
+  if (g) g.focus({preventScroll: true});
 }
 function depKey(e) {
-  const s = DEP.sent, cur = +(document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-id")) || DEP.sel || s.toks[0].id;
-  const t = s.byId.get(cur), i = s.toks.indexOf(t);
+  // 動くのは図に出ている形態素の間だけ（〈この語から下だけを表示〉のときも）。横: ←→ 語順、↑ 係り先、↓ 係る語。縦: ↑↓ 語順、← 係り先、→ 係る語
+  const s = DEP.sent, toks = DEP.shown || s.toks, v = DEP.vert;
+  const cur = +(document.activeElement && document.activeElement.getAttribute && document.activeElement.getAttribute("data-id")) || DEP.sel || toks[0].id;
+  const t = s.byId.get(cur), i = Math.max(0, toks.indexOf(t));
   let to = null;
-  if (e.key === "ArrowRight") to = s.toks[i + 1];
-  else if (e.key === "ArrowLeft") to = s.toks[i - 1];
-  else if (e.key === "ArrowUp") to = s.byId.get(t.head);
-  else if (e.key === "ArrowDown") to = s.toks.find(x => x.head === t.id);
-  else if (e.key === "Home") to = s.toks[0];
-  else if (e.key === "End") to = s.toks[s.toks.length - 1];
+  if (e.key === (v ? "ArrowDown" : "ArrowRight")) to = toks[i + 1];
+  else if (e.key === (v ? "ArrowUp" : "ArrowLeft")) to = toks[i - 1];
+  else if (e.key === (v ? "ArrowLeft" : "ArrowUp")) to = toks.find(x => x.id === t.head);
+  else if (e.key === (v ? "ArrowRight" : "ArrowDown")) to = toks.find(x => x.head === t.id);
+  else if (e.key === "Home") to = toks[0];
+  else if (e.key === "End") to = toks[toks.length - 1];
   else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); depSelect(cur, true); return; }
   else return;
   e.preventDefault();
@@ -1469,18 +1600,24 @@ function depMeta(n) {
     A(reader, L3("本文ビュワーでこの箇所を見る", "Open this passage in the text reader", "Ouvrir ce passage dans le lecteur")),
     A(d.conllu, "CoNLL-U"));
   if (DEP.sub) el.append(linkBtn(L3("文全体を表示", "Show the whole sentence", "Afficher toute la phrase"), () => { DEP.sub = 0; depRender(); }));
-  if (s.toks.length > 150 && !DEP.sub) el.append(h("span", null, L3("長い文です。図は横にスクロールでき、− で縮小できます。", "A long sentence: scroll the tree sideways, or zoom out with −.", "Phrase longue : faites défiler l’arbre ou réduisez avec −.")));
+  if (s.toks.length > 150 && !DEP.sub) el.append(h("span", null, DEP.vert
+    ? L3("長い文です。形態素を選んで〈この語から下だけを表示〉を押すと、その部分だけを見られます。", "A long sentence: select a morpheme and use “Show only this subtree” to see just that part.", "Phrase longue : choisissez un morphème puis « N’afficher que ce sous-arbre » pour n’en voir qu’une partie.")
+    : L3("長い文です。図は横にスクロールでき、〈全体を表示〉か − で縮小できます。", "A long sentence: scroll the tree sideways, or shrink it with “Fit” or −.", "Phrase longue : faites défiler l’arbre, ou réduisez-le avec « Tout voir » ou −.")));
 }
 function depSide() {
   const side = clear($("#depSide"));
   const s = DEP.sent, t = DEP.sel && s.byId.get(DEP.sel);
+  depSideFill(side, s, t);
+  sheet(side, !!t, depClose);
+}
+function depSideFill(side, s, t) {
   if (!t) {
     const roots = s.toks.filter(x => x.head === 0);
     side.append(h("h3", null, L3(`文 ${s.n}`, `Sentence ${s.n}`, `Phrase ${s.n}`)),
       dl([[T3(TX.morphemes), fmt(s.toks.length)], [L3("語群", "Bound groups", "Groupes liés"), fmt(s.groups.length)],
         [L3("根", "Root", "Racine"), h("span", null, roots.map((r, i) => [i ? "、" : "", linkBtn(cop(r.form), () => depSelect(r.id, true))]))],
         [L3("TEI のセグメント", "TEI segment", "Segment TEI"), s.tei || "—"]]),
-      h("p", {class: "sub"}, L3("形態素を押すと、ここに品詞・レンマ・語義が出ます。矢印キーで移れます（↑ 係り先、↓ 係る語）。", "Click a morpheme to see its part of speech, lemma and sense here. Arrow keys move between morphemes (↑ head, ↓ dependent).", "Cliquez sur un morphème pour voir sa catégorie, son lemme et son sens ici. Les flèches déplacent (↑ tête, ↓ dépendant).")));
+      h("p", {class: "sub"}, (([a, b]) => L3(`形態素を押すと、ここに品詞・レンマ・語義が出ます。矢印キーで移れます（${a} 係り先、${b} 係る語）。`, `Click a morpheme to see its part of speech, lemma and sense here. Arrow keys move between morphemes (${a} head, ${b} dependent).`, `Cliquez sur un morphème pour voir sa catégorie, son lemme et son sens ici. Les flèches déplacent (${a} tête, ${b} dépendant).`))(DEP.vert ? ["←", "→"] : ["↑", "↓"])));
     return;
   }
   const head = s.byId.get(t.head), deps = s.toks.filter(x => x.head === t.id);
@@ -1834,10 +1971,21 @@ function rerender() {
   else if (VIEW === "lex") { lexRender(); }
 }
 document.addEventListener("nhc:lang", rerender);
-document.addEventListener("keydown", e => { if (e.key === "Escape") tipHide(); });
+document.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  tipHide();
+  // 画面の下のカードを閉じる（文字を打つ欄の中の Esc は、その欄に任せる）
+  const side = $("#view-" + VIEW + " .gp-side.sheet"), a = document.activeElement;
+  if (!side || !side.gpClose || !NARROW.matches || a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+  e.preventDefault();
+  side.gpClose(!!a && (side.contains(a) || !!(a.closest && a.closest(".gp-canvas"))));
+});
 window.addEventListener("scroll", tipHide, {passive: true});
 let rz = 0;
-window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (VIEW === "kg" && KG.vis) kgFit(); else if (VIEW === "tree" && TREE.root) renderTree(); else if (VIEW === "lex" && LX.data && LX.center != null) lexRender(); }, 200); });
+window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(() => { if (VIEW === "kg" && KG.vis) kgFit(); else if (VIEW === "tree" && TREE.root) renderTree(); else if (VIEW === "lex" && LX.data && LX.center != null) lexRender(); else if (VIEW === "dep" && DEP.sent && $("#depBox").clientWidth !== DEP.bw && (DEP.vert || DEP.fit || depVertical($("#depBox")))) depRender(); }, 200); });
+/* 印刷では、畳んだ〈見方と操作〉も開いて刷り、刷ったあとで元に戻す */
+addEventListener("beforeprint", () => document.querySelectorAll(".gp-intro:not([open])").forEach(d => { d.open = true; d.dataset.printOpen = "1"; }));
+addEventListener("afterprint", () => document.querySelectorAll(".gp-intro[data-print-open]").forEach(d => { d.open = false; delete d.dataset.printOpen; }));
 
 initTabs();
 setView(VIEW, {});
