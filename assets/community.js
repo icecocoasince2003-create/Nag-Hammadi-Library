@@ -785,9 +785,12 @@
     // 語のクリックを記録 → ポップオーバーに〈この語について投稿〉
     document.addEventListener("click", function (e) {
       var w = e.target.closest && e.target.closest(".wseg");
-      if (!w) return;
+      // republic.html のギリシア語の語（.gw）のポップアップには〈この語について投稿〉を付けない（前に押したコプト語の語を残さない）
+      if (!w) { if (e.target.closest && e.target.closest(".gw")) LASTWORD = null; return; }
       var s = w.closest("[data-id]");
-      var form = w.firstChild && w.firstChild.nodeType === 3 ? w.firstChild.nodeValue : w.textContent;
+      // 語形は .wf（republic.html）か、最初のテキスト（ほかのビュワー）
+      var wf = w.querySelector(".wf");
+      var form = wf ? wf.textContent : (w.firstChild && w.firstChild.nodeType === 3 ? w.firstChild.nodeValue : w.textContent);
       LASTWORD = { seg_id: s ? s.getAttribute("data-id") : null, seg_label: segLabel(s), token_index: +w.getAttribute("data-i"), token_form: form };
     }, true);
     var pop = document.getElementById("pop");
