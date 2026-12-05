@@ -1382,7 +1382,7 @@ window.addEventListener('hashchange',gotoHash);
 
 # --- sitemap.xml・robots.txt -------------------------------------------------
 # 検索エンジン向けの URL の一覧。管理用（admin・profile）、転送だけの stats.html、準備中の案内 tractate.html は載せない。
-SITEMAP_PAGES = ["", "guide.html", "gnosticism.html", "project.html", "search.html", "lexicon.html",
+SITEMAP_PAGES = ["", "guide.html", "gnosticism.html", "project.html", "search.html", "lexicon.html", "graph.html",
                  "eugnostos.html?wit=III", "eugnostos.html?wit=SYN", "republic.html"]
 SITEMAP_TAIL = ["privacy.html", "terms.html"]
 
@@ -1503,14 +1503,18 @@ def _doc_files(text):
 # --- write ------------------------------------------------------------------
 _BANNER = "<!-- 自動生成ファイル: scripts/build_site.py が出力します。直接編集せず、スクリプトの CODICES を編集して再実行してください。 -->\n"
 # 全文テキストの文書ごとの数（search.html の〈統計〉の「写本全体の比較」が読む）。数え方は scripts/build_fulltext_stats.py
+# グラフのページ（graph.html）のデータ（data/graph.json・data/lemma_graph.json）。作り方は scripts/build_graphs.py
 sys.path.insert(0, _HERE)
 import build_fulltext_stats
+import build_graphs
 _sitemap, _n_urls = build_sitemap()
+_fulltext_stats = build_fulltext_stats.build()
 OUTPUTS = {"index.html": _BANNER + build_index(), "tractate.html": _BANNER + build_tractate(),
            "reader.html": _BANNER + build_reader(), "sitemap.xml": _sitemap, "robots.txt": build_robots(),
            os.path.join("data", "doc_dates.json"): build_doc_dates(),
            os.path.join("data", "pos_labels.json"): build_pos_labels(),
-           build_fulltext_stats.OUT: build_fulltext_stats.build()}
+           build_fulltext_stats.OUT: _fulltext_stats}
+OUTPUTS.update(build_graphs.build(CODICES, href_for, UNCOUNTED, _fulltext_stats))
 # 生成の日付（index.html のフッターの「生成 …」）は作り直すたびに変わるので、--check では比べない
 _BUILT = re.compile(r'(<span class="l-fr">généré</span>) \d{4}-\d{2}-\d{2}')
 
@@ -1539,6 +1543,7 @@ for name, text in OUTPUTS.items():
     with open(os.path.join(OUTDIR, name), "w", encoding="utf-8") as f:
         f.write(text)
 print("wrote index.html (landing), tractate.html (placeholder) and reader.html (draft full texts)")
-print("wrote sitemap.xml (%d URLs), robots.txt, data/doc_dates.json, data/pos_labels.json and data/fulltext_stats.json" % _n_urls)
+print("wrote sitemap.xml (%d URLs), robots.txt, data/doc_dates.json, data/pos_labels.json, data/fulltext_stats.json, "
+      "data/graph.json and data/lemma_graph.json" % _n_urls)
 print("codices:", len(CODICES), "| tractates:", TOTAL, "| available:", AVAIL, "| drafts:", DRAFT, "| text only:", PLAIN, "| soon:", SOON,
       "| listed but not counted:", ", ".join("%s,%s" % k for k in sorted(UNCOUNTED)))

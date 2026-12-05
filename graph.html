@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<!-- グラフのページ（手作業管理。動きは assets/graph.js）。見出しの下のタブで 4 つの見方を切り替えます（?view=tree|kg|dep|lex）。
+     - 写本の木（tree）・知識グラフ（kg）: data/graph.json（scripts/build_graphs.py が、build_site.py の CODICES・data/catalog.xml・
+       data/parallels.xml・data/lexicon.xml・全文テキストの CoNLL-U から書き出す）。
+     - 係り受けの木（dep）: 選んだ文書の source/nhc_fulltext_split/conllu/*.conllu をそのまま読み込む（?doc=II-2&s=5&w=3 で文と語を指せる）。
+     - レンマのつながり（lex）: data/lemma_graph.json（同じく build_graphs.py）。語義は data/lexicon.xml、品詞の名前は data/pos_labels.json。
+     係り受け・品詞・レンマは Coptic SCRIPTORIUM の NLP による自動解析で、人の目で確かめていない。ページの上と下でそう断っておくこと。
+     色はノードの種類（文書・作品・人名など）にだけ使い、明暗の両方で色覚の違いを考えて確かめた値（下の --g1〜--g3）。
+     ほかの区別は形と文字でも示す（色だけに頼らない）。 -->
+<html lang="ja" data-lang="ja" data-i18n="full" data-mode="dark" data-modes="light dark" data-title-en="Graphs of the codices and the corpus — Sheneset" data-title-fr="Graphes des codices et du corpus — Sheneset">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>/* 表示モード（ライト／ダーク）の保存値を描画前に反映（保存は assets/site.js） */try{if(localStorage.getItem("nhc-mode")==="light")document.documentElement.setAttribute("data-mode","light")}catch(e){}</script>
+<script>/* 表示言語（?lang= ＞ 保存値 ＞ ブラウザーの言語、ほかは英語）を描画前に反映（正式な処理と保存は assets/site.js） */(function(H){var L=["ja","en","fr"],m=/[?&]lang=([^&#]*)/i.exec(location.search),v=m?m[1].toLowerCase():null;if(L.indexOf(v)<0){v=null;try{v=localStorage.getItem("nhc-lang")}catch(e){}}if(L.indexOf(v)<0){v="en";var n=navigator.languages&&navigator.languages.length?navigator.languages:[navigator.language||""];for(var i=0;i<n.length;i++){var p=String(n[i]).toLowerCase().split(/[-_]/)[0];if(L.indexOf(p)>=0){v=p;break}}}if(H.getAttribute("data-i18n")==="full"){H.setAttribute("data-lang",v);H.setAttribute("lang",v)}else if(v!=="ja"){H.setAttribute("data-lang","en");H.setAttribute("lang","en");H.setAttribute("data-gl",v);H.setAttribute("data-tl",v)}})(document.documentElement)</script>
+<title>グラフで見る写本とコーパス — Sheneset</title>
+<meta name="description" content="ナグ・ハマディ写本の構成と文書どうしの関係を木と知識グラフで、全文テキストの形態素の係り受けを文ごとの木と、コーパス全体のレンマのつながりで見る / The Nag Hammadi Codices as a tree and a knowledge graph, and the morpheme-level dependency analysis of the corpus as sentence trees and a lemma network.">
+<!-- リンクを共有したときのプレビュー（OGP）。og:title・og:description は <title> と meta description と同じにする -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sheneset">
+<meta property="og:title" content="グラフで見る写本とコーパス — Sheneset">
+<meta property="og:description" content="ナグ・ハマディ写本の構成と文書どうしの関係を木と知識グラフで、全文テキストの形態素の係り受けを文ごとの木と、コーパス全体のレンマのつながりで見る / The Nag Hammadi Codices as a tree and a knowledge graph, and the morpheme-level dependency analysis of the corpus as sentence trees and a lemma network.">
+<meta property="og:url" content="https://sheneset.vercel.app/graph.html">
+<meta property="og:image" content="https://sheneset.vercel.app/image/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:locale" content="ja_JP">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:locale:alternate" content="fr_FR">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="image/icon.svg">
+<link rel="alternate icon" type="image/png" sizes="32x32" href="image/favicon-32.png">
+<link rel="apple-touch-icon" href="image/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Spectral:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600&family=Noto+Sans+Coptic&display=swap" rel="stylesheet">
+<style>
+:root{ --ui:'Inter','Noto Sans JP',system-ui,sans-serif; --cop:'Noto Sans Coptic',serif; }
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--ui); -webkit-font-smoothing:antialiased; line-height:1.6}
+.cop{font-family:var(--cop)}
+/* ノードの種類の色（文書・作品・人名など）。明暗それぞれ、背景（パネルの色）に対して色覚の違いを含めて確かめた値
+   （dataviz の validate_palette: 3 色すべての組で CVD ΔE 12 以上・通常の見え方で 19 以上・コントラスト 3:1 以上） */
+.page.gp{max-width:1320px}   /* 図を広く（解説ページの .page は 1,040px まで） */
+.gp [hidden]{display:none !important}
+.gp{ --g1:#338ced; --g2:#e76624; --g3:#00a888; --edge:rgba(190,180,230,.30); --edge-strong:rgba(237,232,220,.62); --stage:rgba(23,20,46,.78);
+  --halo:#14122a; max-width:1320px }
+html[data-mode="light"] .gp{ --g1:#2f6fd6; --g2:#d0661a; --g3:#00987c; --edge:rgba(74,58,30,.26); --edge-strong:rgba(42,38,32,.6); --stage:#fbf8f1;
+  --halo:#fbf8f1 }
+.gp .lede{max-width:78ch}
+.gp-caveat{margin:14px 0 0; max-width:78ch; font-size:.82rem; line-height:1.7; color:var(--ink-soft); border-left:3px solid var(--gold);
+  background:rgba(212,175,106,.07); padding:8px 14px; border-radius:0 10px 10px 0}
+/* タブ（2 つの組: 写本／コーパス） */
+.gp-tabs{display:flex; flex-wrap:wrap; gap:10px 28px; margin:26px 0 0; padding:12px 0; border-top:1px solid var(--line); border-bottom:1px solid var(--line)}
+.gp-tg{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px}
+.gp-tg > span{font-size:.7rem; letter-spacing:.14em; text-transform:uppercase; color:var(--gold); margin-right:4px}
+html[data-lang="ja"] .gp-tg > span{letter-spacing:.08em}
+.gp-tab{appearance:none; border:1px solid var(--line-2); background:none; color:var(--ink-soft); border-radius:999px; padding:6px 14px;
+  font:inherit; font-size:.86rem; cursor:pointer; line-height:1.3}
+.gp-tab:hover{color:var(--ink); border-color:var(--gold)}
+.gp-tab[aria-selected="true"]{color:var(--gold-bright); border-color:var(--gold); background:var(--hi)}
+.gp-tab:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px}
+.gp-view{margin-top:18px}
+.gp-view[hidden]{display:none}
+.gp-intro{margin:0 0 12px; color:var(--ink-soft); font-size:.92rem; line-height:1.8; max-width:86ch}
+/* 操作の列 */
+.gp-bar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:0 0 10px; font-size:.82rem; color:var(--ink-soft)}
+.gp-bar label{display:inline-flex; align-items:center; gap:6px; cursor:pointer}
+.gp-bar .k{font-size:.74rem; color:var(--ink-faint)}
+.gp-bar select, .gp-bar input[type="number"]{background:var(--panel-2); color:var(--ink); border:1px solid var(--line-2); border-radius:8px; padding:4px 8px;
+  font:inherit; font-size:.82rem; max-width:100%}
+.gp-bar select{max-width:26em}   /* 割合で書くと、ラベルの幅が選択肢の長さのまま広がる */
+.gp-docpick{min-width:0; max-width:100%}
+.gp-docpick select{min-width:0; flex:1 1 auto}
+@media (max-width: 600px){ .gp-bar .gp-docpick{display:flex; flex:1 1 100%} .gp-docpick select{width:0; max-width:none} }
+.gp-bar input[type="number"]{width:5.2em}
+.gp-bar input[type="range"]{accent-color:var(--gold)}
+.gp-q{display:inline-flex; align-items:center; gap:6px; min-width:min(100%, 15em); flex:0 1 19em; border-bottom:1px solid var(--line-2); padding:2px 0}
+.gp-q input{flex:1; min-width:0; background:none; border:0; outline:0; color:var(--ink); font-family:var(--cop),var(--ui); font-size:.98rem}
+.gp-q input::placeholder{color:var(--ink-faint); font-family:var(--ui); font-size:.8rem}
+.gp-q:focus-within{border-color:var(--gold)}
+.gp-q svg{width:15px; height:15px; color:var(--ink-faint); flex:none}
+.gp-btn{appearance:none; border:1px solid var(--line-2); background:var(--panel-2); color:var(--ink); border-radius:8px; padding:4px 10px; font:inherit;
+  font-size:.8rem; cursor:pointer; line-height:1.4; white-space:nowrap}
+.gp-btn:hover, .gp-btn:focus-visible{border-color:var(--gold); color:var(--gold-bright); outline:none}
+.gp-btn[disabled]{opacity:.45; cursor:default; border-color:var(--line-2); color:var(--ink-faint)}
+.gp-btn.icon{min-width:2.1em; text-align:center; padding:4px 6px}
+.gp-seg{display:inline-flex; border:1px solid var(--line-2); border-radius:8px; overflow:hidden}
+.gp-seg button{appearance:none; border:0; background:none; color:var(--ink-soft); padding:4px 10px; font:inherit; font-size:.8rem; cursor:pointer}
+.gp-seg button + button{border-left:1px solid var(--line-2)}
+.gp-seg button[aria-pressed="true"]{background:var(--hi); color:var(--gold-bright)}
+.gp-seg button:focus-visible{outline:2px solid var(--gold-bright); outline-offset:-2px}
+.gp-sp{flex:1}
+/* 図と横の欄 */
+.gp-stage{display:grid; grid-template-columns:minmax(0,1fr); gap:14px}
+@media (min-width:1100px){ .gp-stage{grid-template-columns:minmax(0,1fr) 330px} }
+.gp-canvas{position:relative; background:var(--stage); border:1px solid var(--line); border-radius:16px; overflow:auto; min-height:240px}
+.gp-canvas.fixed{overflow:hidden; height:clamp(420px, 70vh, 780px)}
+.gp-canvas.pan{touch-action:none}
+@media (max-width: 600px){ #kgBox.fixed{height:auto; aspect-ratio:1 / 1.1} }   /* 狭い画面では円が入るだけの高さにする */   /* 知識グラフ: 指で図を動かす・拡大する（ページはスクロールしない） */
+.gp-canvas svg{display:block}
+.gp-canvas .gp-msg{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding:20px; text-align:center;
+  color:var(--ink-faint); font-size:.86rem; pointer-events:none}
+.gp-side{background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:14px 16px; font-size:.84rem; color:var(--ink-soft);
+  line-height:1.7; min-width:0; overflow-wrap:anywhere}
+@media (min-width:1100px){ .gp-side{max-height:clamp(420px, 70vh, 780px); overflow:auto; position:sticky; top:64px; align-self:start} }
+.gp-side h3{margin:0 0 4px; font-size:1.02rem; color:var(--ink); font-weight:600; line-height:1.4}
+.gp-side h3 .cop{font-size:1.2rem; color:var(--gold-bright)}
+.gp-side h4{margin:14px 0 4px; font-size:.74rem; letter-spacing:.1em; text-transform:uppercase; color:var(--gold); font-weight:600}
+html[data-lang="ja"] .gp-side h4{letter-spacing:.04em}
+.gp-side p{margin:4px 0}
+.gp-side .sub{color:var(--ink-faint); font-size:.78rem}
+.gp-side .cop{font-family:var(--cop)}
+.gp-side dl{display:grid; grid-template-columns:auto minmax(0,1fr); gap:2px 12px; margin:8px 0}
+.gp-side dt{color:var(--ink-faint); font-size:.76rem}
+.gp-side dd{margin:0; color:var(--ink)}
+.gp-side ul{margin:4px 0; padding-left:1.1em}
+.gp-side li{margin:2px 0}
+.gp-side a{color:var(--lapis); text-underline-offset:3px}
+.gp-links{display:flex; flex-wrap:wrap; gap:6px 14px; margin:10px 0 0}
+.gp-links a, .gp-link{color:var(--lapis); text-underline-offset:3px; font-size:.82rem}
+.gp-link{appearance:none; background:none; border:0; padding:0; font:inherit; cursor:pointer; text-decoration:underline; text-align:left}
+.gp-link:hover, .gp-links a:hover{color:var(--gold-bright)}
+.gp-link .cop{font-size:1rem}
+.gp-rel{list-style:none; padding:0 !important; margin:4px 0 8px !important}
+.gp-rel li{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; padding:3px 0; border-bottom:1px solid var(--line)}
+.gp-rel li:last-child{border-bottom:0}
+.gp-rel .n{margin-left:auto; color:var(--ink-faint); font-size:.76rem; font-variant-numeric:tabular-nums; white-space:nowrap}
+.gp-rel .ex{display:inline-flex; gap:4px}
+.gp-rel .ex button{appearance:none; border:1px solid var(--line-2); background:none; color:var(--ink-soft); border-radius:6px; font:inherit; font-size:.7rem;
+  padding:0 5px; cursor:pointer; line-height:1.5}
+.gp-rel .ex button:hover, .gp-rel .ex button:focus-visible{border-color:var(--gold); color:var(--gold-bright); outline:none}
+.gp-empty{color:var(--ink-faint); font-size:.82rem}
+/* 凡例 */
+.gp-legend{display:flex; flex-wrap:wrap; gap:4px 16px; margin:10px 0 0; font-size:.78rem; color:var(--ink-soft)}
+.gp-legend span{display:inline-flex; align-items:center; gap:6px}
+.gp-legend svg{width:22px; height:14px; flex:none; overflow:visible}
+/* 表で見る */
+.gp-table{margin:12px 0 0; font-size:.82rem; color:var(--ink-soft)}
+.gp-table > summary{cursor:pointer; color:var(--ink); padding:4px 0}
+.gp-table > summary:focus-visible{outline:2px solid var(--gold-bright); outline-offset:2px}
+.gp-tw{overflow:auto; max-height:60vh; margin-top:6px; border:1px solid var(--line); border-radius:10px}
+.gp-tw table{border-collapse:collapse; width:100%; font-size:.8rem}
+.gp-tw th, .gp-tw td{padding:4px 10px; border-bottom:1px solid var(--line); text-align:left; vertical-align:top}
+.gp-tw th{position:sticky; top:0; background:var(--panel-2); color:var(--ink-faint); font-weight:500; font-size:.74rem}
+html[data-mode="light"] .gp-tw th{background:#f5efe2}
+.gp-tw td.num{text-align:right; font-variant-numeric:tabular-nums}
+.gp-tw .cop{font-family:var(--cop); font-size:.95rem}
+.gp-tw ul{margin:0; padding-left:1.2em}
+/* SVG の部品 */
+.gp svg text{fill:var(--ink); font-family:var(--ui)}
+.gp svg .cop, .gp svg text.cop{font-family:var(--cop)}
+.gp svg .faint{fill:var(--ink-faint)}
+.gp svg .soft{fill:var(--ink-soft)}
+.gp svg .halo{paint-order:stroke; stroke:var(--halo); stroke-width:3px; stroke-linejoin:round}
+.gp svg .lnk{fill:none; stroke:var(--edge); stroke-width:1.2}
+.gp svg .lnk.hl{stroke:var(--gold-bright); stroke-width:2}
+.gp svg .node{cursor:pointer}
+.gp svg .node:focus{outline:none}
+.gp svg .node .ring{fill:none; stroke:none}
+.gp svg .node:focus-visible .ring, .gp svg .node.sel .ring{stroke:var(--gold-bright); stroke-width:2}
+.gp svg .hit{fill:transparent; stroke:none}
+.gp svg .dim{opacity:.18}
+.gp svg .k-codex{fill:var(--panel-2); stroke:var(--ink-soft); stroke-width:1.4}
+.gp svg .k-root{fill:var(--gold); stroke:none}
+.gp svg .k-tract{fill:var(--g1)}
+.gp svg .k-tract.soon{fill:var(--stage); stroke:var(--g1); stroke-width:1.6}
+.gp svg .k-part{fill:var(--stage); stroke:var(--g1); stroke-width:1.4}
+.gp svg .k-work{fill:var(--g2)}
+.gp svg .k-name{fill:var(--g3)}
+.gp svg .e-contains{stroke:var(--edge); stroke-width:1}
+.gp svg .e-work{stroke:var(--g2); stroke-opacity:.7; stroke-width:1.6}
+.gp svg .e-parallel{stroke:var(--gold); stroke-width:3; fill:none}
+.gp svg .e-study{stroke:var(--edge-strong); stroke-width:1.6; fill:none; stroke-dasharray:5 4}
+.gp svg .e-name{stroke:var(--g3); stroke-opacity:.45}
+.gp svg .e-hit{fill:none; stroke:transparent; stroke-width:14; cursor:help}
+.gp svg .lod{display:none}   /* 出現の少ない名前は、拡大したとき・その点か隣を指したときだけ出す */
+.gp svg.zoom .lod, .gp svg .node.nb .lod, .gp svg .node.sel .lod{display:inline}
+/* 係り受けの木 */
+.dep-text{margin:0 0 10px; padding:10px 14px; background:var(--panel); border:1px solid var(--line); border-radius:12px; font-family:var(--cop);
+  font-size:1.12rem; line-height:2; color:var(--ink); overflow-wrap:anywhere}
+.dep-text .bg{white-space:nowrap; margin-right:.55em}
+.dep-text .m{cursor:pointer; border-radius:3px; padding:0 1px}
+.dep-text .m + .m{border-left:1px dotted var(--ink-faint)}
+.dep-text .m:hover{background:var(--hi)}
+.dep-text .m.sel{background:var(--hi); color:var(--gold-bright); box-shadow:inset 0 -2px 0 var(--gold)}
+.dep-text .m.hit{box-shadow:inset 0 -2px 0 var(--g1)}
+.dep-meta{display:flex; flex-wrap:wrap; gap:4px 14px; margin:-4px 0 10px; font-size:.78rem; color:var(--ink-faint)}
+.dep-meta a{color:var(--lapis); text-underline-offset:3px}
+.gp svg .dep-node rect.box{fill:var(--panel-2); stroke:var(--line-2); stroke-width:1}
+.gp svg .dep-node.sel rect.box{stroke:var(--gold-bright); stroke-width:2}
+.gp svg .dep-node.hit rect.box{stroke:var(--g1); stroke-width:2}
+.gp svg .dep-node.sub rect.box{fill:var(--hi)}
+.gp svg .dep-node .form{font-size:15px}
+.gp svg .dep-node .pos{font-size:10px; fill:var(--ink-faint); letter-spacing:.02em}
+.gp svg .dep-node .gl{font-size:10px; fill:var(--ink-soft)}
+.gp svg .dep-edge{fill:none; stroke:var(--edge-strong); stroke-width:1.1}
+.gp svg .dep-edge.hl{stroke:var(--gold-bright); stroke-width:2}
+.gp svg .dep-rel{font-size:10px; fill:var(--ink-soft)}
+.gp svg .dep-rel.hl{fill:var(--gold-bright)}
+.gp svg .dep-root{font-size:10px; fill:var(--gold)}
+.gp svg .dep-grk{font-size:9px; fill:var(--g2)}
+/* レンマのつながり */
+.gp svg .lx-sector{fill:none; stroke:var(--line-2); stroke-width:1}
+.gp svg .lx-slbl{font-size:11px; fill:var(--gold)}
+.gp svg .lx-half{font-size:11.5px; fill:var(--ink-faint); letter-spacing:.04em}
+.gp svg .lx-edge{fill:none; stroke-linecap:round}
+.gp svg .lx-edge.d-head{stroke:var(--g2); stroke-opacity:.55}
+.gp svg .lx-edge.d-dep{stroke:var(--g1); stroke-opacity:.55}
+.gp svg .lx-edge.hl{stroke-opacity:1}
+.gp svg .lx-c{fill:var(--panel-2); stroke:var(--gold); stroke-width:2}
+.gp svg .lx-n.d-head{fill:var(--g2)}
+.gp svg .lx-n.d-dep{fill:var(--g1)}
+.gp svg .lx-lemma{font-size:14px}
+.gp svg .lx-gl{font-size:10.5px; fill:var(--ink-soft)}
+.gp svg .lx-cnt{font-size:10px; fill:var(--ink-faint)}
+.lx-sugg{display:flex; flex-wrap:wrap; gap:4px 10px; margin:-2px 0 10px; font-size:.8rem}
+.lx-sugg:empty{display:none}
+.lx-crumbs{display:flex; flex-wrap:wrap; align-items:center; gap:2px 6px; margin:0 0 8px; font-size:.8rem; color:var(--ink-faint)}
+.lx-crumbs:empty{display:none}
+.lx-classes{display:inline-flex; flex-wrap:wrap; gap:4px 10px}
+/* ツールチップ（<html> の直下に置く: body のフェードインの transform に影響されない） */
+.gp-tip{position:fixed; z-index:60; max-width:300px; pointer-events:none; background:var(--raise, #1d1938); color:var(--ink); border:1px solid var(--line-2);
+  border-radius:10px; padding:7px 10px; font:12.5px/1.55 var(--ui, system-ui, sans-serif); box-shadow:var(--shadow); opacity:0; transition:opacity .12s}
+.gp-tip.on{opacity:1}
+.gp-tip b{font-weight:600}
+.gp-tip .cop{font-family:var(--cop); font-size:1.02rem}
+.gp-tip .sub{color:var(--ink-faint); font-size:11.5px}
+@media (prefers-reduced-motion: reduce){ .gp-tip{transition:none} }
+.gp-about{margin-top:30px}
+.gp-about h2{margin-top:1.6em}
+@media print{ .gp-tabs, .gp-bar, .gp-side .gp-links, .gp-tip{display:none !important} .gp-canvas.fixed{height:auto} }
+</style>
+<link rel="stylesheet" href="assets/cosmos.css">
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/community.css">
+<script defer src="assets/cosmos.js"></script>
+<script defer src="assets/site.js"></script>
+<script defer src="assets/analytics.js"></script>
+<script defer src="assets/community-config.js"></script>
+<script defer src="assets/community.js"></script>
+<script defer src="assets/graph.js"></script>
+</head>
+<body>
+<nav id="sitebar" class="sitebar sticky"></nav>
+
+<main class="page gp">
+  <div class="eyebrow">Graphs</div>
+  <h1><span class="l-ja jp">グラフで見る写本とコーパス</span><span class="l-en">Graphs of the codices and the corpus</span><span class="l-fr">Graphes des codices et du corpus</span></h1>
+  <p class="lede">
+    <span class="l-ja">ナグ・ハマディ写本の構成と文書どうしの関係を、木と知識グラフで示します。後の 2 つは全文テキストの形態素ごとの解析から作ったもので、1 文ごとの係り受けの木と、コーパス全体でのレンマ（見出し語）どうしの結びつきを見られます。</span>
+    <span class="l-en">The make-up of the Nag Hammadi Codices and the relations between their texts, as a tree and as a knowledge graph. The other two views are built from the morpheme-by-morpheme analysis of the full texts: the dependency tree of each sentence, and how lemmas (headwords) are linked to one another across the whole corpus.</span>
+    <span class="l-fr">La composition des codices de Nag Hammadi et les relations entre leurs textes, en arbre et en graphe de connaissances. Les deux autres vues reposent sur l’analyse morphème par morphème des textes intégraux : l’arbre de dépendances de chaque phrase, et les liens entre lemmes (vedettes) dans tout le corpus.</span>
+  </p>
+  <p class="gp-caveat">
+    <span class="l-ja">形態素の区切り・品詞・レンマ・係り受けは、Coptic SCRIPTORIUM の NLP による自動解析（暫定版）で、人の目で確かめていません。人名の出現や語どうしの結びつきの数には、解析の誤りが含まれます。</span>
+    <span class="l-en">Morpheme boundaries, parts of speech, lemmas and dependencies come from an automatic analysis with the Coptic SCRIPTORIUM NLP (a draft) and have not been checked by hand. Counts of names and of links between words include analysis errors.</span>
+    <span class="l-fr">Les limites de morphèmes, les catégories, les lemmes et les dépendances proviennent d’une analyse automatique par le NLP de Coptic SCRIPTORIUM (version provisoire), non vérifiée à la main. Les décomptes de noms et de liens entre mots comportent des erreurs d’analyse.</span>
+  </p>
+
+  <div class="gp-tabs" role="tablist" aria-label="グラフの種類 / Kind of graph">
+    <div class="gp-tg" role="presentation"><span aria-hidden="true"><span class="l-ja">写本</span><span class="l-en">Codices</span><span class="l-fr">Codices</span></span>
+      <button type="button" class="gp-tab" role="tab" id="tab-tree" aria-controls="view-tree" aria-selected="true"><span class="l-ja">写本の木</span><span class="l-en">Codex tree</span><span class="l-fr">Arbre des codices</span></button>
+      <button type="button" class="gp-tab" role="tab" id="tab-kg" aria-controls="view-kg" aria-selected="false" tabindex="-1"><span class="l-ja">知識グラフ</span><span class="l-en">Knowledge graph</span><span class="l-fr">Graphe de connaissances</span></button>
+    </div>
+    <div class="gp-tg" role="presentation"><span aria-hidden="true"><span class="l-ja">コーパス（形態素）</span><span class="l-en">Corpus (morphemes)</span><span class="l-fr">Corpus (morphèmes)</span></span>
+      <button type="button" class="gp-tab" role="tab" id="tab-dep" aria-controls="view-dep" aria-selected="false" tabindex="-1"><span class="l-ja">係り受けの木</span><span class="l-en">Dependency tree</span><span class="l-fr">Arbre de dépendances</span></button>
+      <button type="button" class="gp-tab" role="tab" id="tab-lex" aria-controls="view-lex" aria-selected="false" tabindex="-1"><span class="l-ja">レンマのつながり</span><span class="l-en">Lemma network</span><span class="l-fr">Réseau des lemmes</span></button>
+    </div>
+  </div>
+
+  <!-- ① 写本の木 -->
+  <section class="gp-view" id="view-tree" role="tabpanel" aria-labelledby="tab-tree">
+    <p class="gp-intro">
+      <span class="l-ja">13 の写本と、そこに収められた文書の構成です（HOME の文書一覧と同じ）。丸の面積は全文テキストの形態素の数を表します。写本を押すと開閉し、文書を押すと右に詳しい情報が出ます。キーボードでは矢印キーで移り、Enter で選びます。</span>
+      <span class="l-en">The 13 codices and the texts they contain (the same list as on the Home page). The area of each circle shows the number of morphemes in the full text. Click a codex to fold or unfold it, and a text to see its details on the right. With the keyboard, move with the arrow keys and choose with Enter.</span>
+      <span class="l-fr">Les 13 codices et les textes qu’ils contiennent (la même liste que sur l’accueil). L’aire de chaque cercle indique le nombre de morphèmes du texte intégral. Cliquez sur un codex pour le replier ou le déplier, sur un texte pour voir ses détails à droite. Au clavier, déplacez-vous avec les flèches et choisissez avec Entrée.</span>
+    </p>
+    <div class="gp-bar">
+      <span class="gp-seg" role="group" aria-label="並べ方 / Layout">
+        <button type="button" id="treeH" aria-pressed="true"><span class="l-ja">横に広げる</span><span class="l-en">Left to right</span><span class="l-fr">De gauche à droite</span></button>
+        <button type="button" id="treeR" aria-pressed="false"><span class="l-ja">円に並べる</span><span class="l-en">Radial</span><span class="l-fr">Radial</span></button>
+      </span>
+      <button type="button" class="gp-btn" id="treeOpen"><span class="l-ja">すべて開く</span><span class="l-en">Unfold all</span><span class="l-fr">Tout déplier</span></button>
+      <button type="button" class="gp-btn" id="treeClose"><span class="l-ja">すべて閉じる</span><span class="l-en">Fold all</span><span class="l-fr">Tout replier</span></button>
+    </div>
+    <div class="gp-stage">
+      <div class="gp-canvas" id="treeBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
+      <div class="gp-side" id="treeSide" role="region" aria-live="polite" aria-label="選んだもの / Selection"></div>
+    </div>
+    <div class="gp-legend" id="treeLegend"></div>
+    <details class="gp-table" id="treeTable"><summary><span class="l-ja">表で見る</span><span class="l-en">Show as a table</span><span class="l-fr">Afficher en tableau</span></summary><div class="gp-tw"></div></details>
+  </section>
+
+  <!-- ② 知識グラフ -->
+  <section class="gp-view" id="view-kg" role="tabpanel" aria-labelledby="tab-kg" hidden>
+    <p class="gp-intro">
+      <span class="l-ja">写本・文書・作品・人名などを点で、そのあいだの関係を線で表します。関係は、写本への収録、同じ作品の別の写し、並行箇所、研究で論じられた関連、人名・地名などの出現（自動解析）の 5 種類です。点を押すと、つながりの一覧が右に出ます。点は引っぱって動かせ、図は Ctrl（Mac は ⌘）を押しながらのホイールか、右上の ＋／− で拡大縮小できます。</span>
+      <span class="l-en">Codices, texts, works and names are drawn as points, the relations between them as lines. There are five relations: a text belongs to a codex, copies of the same work, parallel passages, a connection discussed in the scholarly literature, and the occurrence of names (from the automatic analysis). Click a point to list its connections on the right. Drag points to move them; zoom with Ctrl (⌘ on a Mac) and the wheel, or with + / − at the top right.</span>
+      <span class="l-fr">Codices, textes, œuvres et noms sont des points, leurs relations des lignes. Il y a cinq relations : un texte appartient à un codex, copies d’une même œuvre, passages parallèles, lien étudié dans la littérature savante, et occurrence des noms (d’après l’analyse automatique). Cliquez sur un point pour lister ses liens à droite. Faites glisser les points pour les déplacer ; zoomez avec Ctrl (⌘ sur Mac) et la molette, ou avec + / − en haut à droite.</span>
+    </p>
+    <div class="gp-bar">
+      <span class="gp-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="kgQ" type="search" autocomplete="off" spellcheck="false" list="kgList" data-ph-label
+          data-ph-ja="点を探す（文書名・略号・人名）" data-ph-en="Find a point (title, siglum, name)" data-ph-fr="Chercher un point (titre, sigle, nom)"></span>
+      <datalist id="kgList"></datalist>
+      <label><input type="checkbox" id="kgContains" checked><span class="l-ja">写本への収録</span><span class="l-en">In codex</span><span class="l-fr">Dans le codex</span></label>
+      <label><input type="checkbox" id="kgWorks" checked><span class="l-ja">同じ作品</span><span class="l-en">Same work</span><span class="l-fr">Même œuvre</span></label>
+      <label><input type="checkbox" id="kgPar" checked><span class="l-ja">並行箇所・研究</span><span class="l-en">Parallels, studies</span><span class="l-fr">Parallèles, études</span></label>
+      <label><input type="checkbox" id="kgNames" checked><span class="l-ja">人名・地名など</span><span class="l-en">Names</span><span class="l-fr">Noms</span></label>
+      <label><span class="k"><span class="l-ja">1 文書に</span><span class="l-en">At least</span><span class="l-fr">Au moins</span></span>
+        <input type="number" id="kgMin" min="1" max="20" value="3"><span class="k"><span class="l-ja">回以上</span><span class="l-en">times in a text</span><span class="l-fr">fois dans un texte</span></span></label>
+      <span class="gp-sp"></span>
+      <button type="button" class="gp-btn icon" id="kgIn" aria-label="拡大 / Zoom in" title="拡大 / Zoom in">＋</button>
+      <button type="button" class="gp-btn icon" id="kgOut" aria-label="縮小 / Zoom out" title="縮小 / Zoom out">−</button>
+      <button type="button" class="gp-btn" id="kgFit"><span class="l-ja">全体を表示</span><span class="l-en">Fit</span><span class="l-fr">Tout voir</span></button>
+      <button type="button" class="gp-btn" id="kgRelayout"><span class="l-ja">並べ直す</span><span class="l-en">Re-layout</span><span class="l-fr">Réorganiser</span></button>
+    </div>
+    <div class="gp-stage">
+      <div class="gp-canvas fixed pan" id="kgBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
+      <div class="gp-side" id="kgSide" role="region" aria-live="polite" aria-label="選んだ点 / Selected point"></div>
+    </div>
+    <div class="gp-legend" id="kgLegend"></div>
+    <details class="gp-table" id="kgTable"><summary><span class="l-ja">表で見る（すべての関係）</span><span class="l-en">Show as a table (all relations)</span><span class="l-fr">Afficher en tableau (toutes les relations)</span></summary><div class="gp-tw"></div></details>
+  </section>
+
+  <!-- ③ 係り受けの木 -->
+  <section class="gp-view" id="view-dep" role="tabpanel" aria-labelledby="tab-dep" hidden>
+    <p class="gp-intro">
+      <span class="l-ja">全文テキストの文（セグメント）ごとに、形態素を枠、係り受けを線で示します。上にあるのが係り先（主要部）で、線の上の略号は関係の種類（Universal Dependencies）です。形態素を押すと、右に品詞・レンマ・語義が出ます。上の本文では、語群（空白で区切った単位）の中の形態素の区切りを点線で示しています。</span>
+      <span class="l-en">For each sentence (segment) of the full texts, morphemes are boxes and dependencies are lines. The head sits above its dependents; the label on each line is the relation (Universal Dependencies). Click a morpheme to see its part of speech, lemma and sense on the right. In the text above the tree, dotted lines mark the morpheme boundaries inside each bound group (the units separated by spaces).</span>
+      <span class="l-fr">Pour chaque phrase (segment) des textes intégraux, les morphèmes sont des cases et les dépendances des lignes. La tête est au-dessus de ses dépendants ; l’étiquette de chaque ligne est la relation (Universal Dependencies). Cliquez sur un morphème pour voir sa catégorie, son lemme et son sens à droite. Dans le texte au-dessus de l’arbre, des pointillés séparent les morphèmes à l’intérieur de chaque groupe lié (les unités séparées par des espaces).</span>
+    </p>
+    <div class="gp-bar">
+      <label class="gp-docpick"><span class="k"><span class="l-ja">文書</span><span class="l-en">Text</span><span class="l-fr">Texte</span></span><select id="depDoc"></select></label>
+      <span class="gp-seg" role="group" aria-label="文 / Sentence">
+        <button type="button" id="depPrev" aria-label="前の文 / Previous sentence">‹</button>
+        <button type="button" id="depNext" aria-label="次の文 / Next sentence">›</button>
+      </span>
+      <label><span class="k"><span class="l-ja">文</span><span class="l-en">Sentence</span><span class="l-fr">Phrase</span></span><input type="number" id="depS" min="1" value="1"><span class="k" id="depOf"></span></label>
+      <span class="gp-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="depQ" type="search" autocomplete="off" spellcheck="false" data-ph-label
+          data-ph-ja="この文書でレンマ・語形を探す（例: ⲛⲟⲩⲧⲉ）" data-ph-en="Find a lemma or form in this text (e.g. ⲛⲟⲩⲧⲉ)" data-ph-fr="Chercher un lemme ou une forme dans ce texte (p. ex. ⲛⲟⲩⲧⲉ)"></span>
+      <span class="gp-seg" role="group" aria-label="見つかった文 / Matching sentences" id="depHits" hidden>
+        <button type="button" id="depHitPrev" aria-label="前の一致 / Previous match">‹</button>
+        <button type="button" id="depHitNext" aria-label="次の一致 / Next match">›</button>
+      </span>
+      <span class="k" id="depHitN" role="status"></span>
+      <span class="gp-sp"></span>
+      <label><input type="checkbox" id="depGloss"><span class="l-ja">語義も出す</span><span class="l-en">Show senses</span><span class="l-fr">Afficher les sens</span></label>
+      <button type="button" class="gp-btn icon" id="depOut" aria-label="縮小 / Zoom out" title="縮小 / Zoom out">−</button>
+      <button type="button" class="gp-btn icon" id="depIn" aria-label="拡大 / Zoom in" title="拡大 / Zoom in">＋</button>
+    </div>
+    <div class="dep-text" id="depText" lang="cop"></div>
+    <div class="dep-meta" id="depMeta"></div>
+    <div class="gp-stage">
+      <div class="gp-canvas" id="depBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
+      <div class="gp-side" id="depSide" role="region" aria-live="polite" aria-label="選んだ形態素 / Selected morpheme"></div>
+    </div>
+    <details class="gp-table" id="depTable"><summary><span class="l-ja">表で見る（この文の形態素）</span><span class="l-en">Show as a table (morphemes of this sentence)</span><span class="l-fr">Afficher en tableau (morphèmes de cette phrase)</span></summary><div class="gp-tw"></div></details>
+  </section>
+
+  <!-- ④ レンマのつながり -->
+  <section class="gp-view" id="view-lex" role="tabpanel" aria-labelledby="tab-lex" hidden>
+    <p class="gp-intro">
+      <span class="l-ja">コーパス全体の係り受けから、内容語のレンマどうしの結びつきを数えました。中央の語に係る語（主語・目的語・修飾語など）を右に、中央の語が係る先を左に置き、関係の種類ごとに区切って並べます。線の太さは回数です。周りの語を押すと、その語が中央に来ます。一覧の〈例〉を押すと、その文の係り受けの木を開きます。</span>
+      <span class="l-en">Links between the lemmas of content words, counted from the dependencies of the whole corpus. Words that depend on the central word (its subjects, objects, modifiers…) are on the right; the words it depends on are on the left, grouped by kind of relation. Line width shows how often. Click a surrounding word to bring it to the centre; click an “example” in the list to open the dependency tree of that sentence.</span>
+      <span class="l-fr">Liens entre les lemmes des mots pleins, comptés à partir des dépendances de tout le corpus. Les mots qui dépendent du mot central (sujets, objets, modifieurs…) sont à droite ; ceux dont il dépend sont à gauche, regroupés par type de relation. L’épaisseur des lignes indique la fréquence. Cliquez sur un mot pour le placer au centre ; cliquez sur un « exemple » de la liste pour ouvrir l’arbre de dépendances de la phrase.</span>
+    </p>
+    <div class="gp-bar">
+      <span class="gp-q"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        <input id="lxQ" type="search" autocomplete="off" spellcheck="false" data-ph-label
+          data-ph-ja="レンマか語義で探す（例: ⲛⲟⲩⲧⲉ・神）" data-ph-en="Find by lemma or sense (e.g. ⲛⲟⲩⲧⲉ, god)" data-ph-fr="Chercher par lemme ou sens (p. ex. ⲛⲟⲩⲧⲉ, dieu)"></span>
+      <label><span class="k"><span class="l-ja">片側に</span><span class="l-en">Up to</span><span class="l-fr">Jusqu’à</span></span>
+        <select id="lxTop"><option value="8">8</option><option value="12" selected>12</option><option value="20">20</option><option value="30">30</option></select>
+        <span class="k"><span class="l-ja">語まで</span><span class="l-en">words per side</span><span class="l-fr">mots par côté</span></span></label>
+      <label><span class="k"><span class="l-ja">回数</span><span class="l-en">Count</span><span class="l-fr">Fréquence</span></span>
+        <select id="lxMin"><option value="2">≥ 2</option><option value="3">≥ 3</option><option value="5">≥ 5</option><option value="10">≥ 10</option></select></label>
+      <span class="lx-classes" id="lxClasses" role="group" aria-label="関係の種類 / Kinds of relation"></span>
+    </div>
+    <div class="lx-sugg" id="lxSugg" role="list" aria-label="候補 / Suggestions"></div>
+    <nav class="lx-crumbs" id="lxCrumbs" aria-label="たどった語 / Visited words"></nav>
+    <div class="gp-stage">
+      <div class="gp-canvas fixed" id="lxBox"><div class="gp-msg"><span class="l-ja">読み込み中…</span><span class="l-en">Loading…</span><span class="l-fr">Chargement…</span></div></div>
+      <div class="gp-side" id="lxSide" role="region" aria-live="polite" aria-label="中央の語 / Central word"></div>
+    </div>
+    <div class="gp-legend" id="lxLegend"></div>
+    <details class="gp-table" id="lxTable"><summary><span class="l-ja">表で見る（中央の語のすべての結びつき）</span><span class="l-en">Show as a table (all links of the central word)</span><span class="l-fr">Afficher en tableau (tous les liens du mot central)</span></summary><div class="gp-tw"></div></details>
+  </section>
+
+  <section class="prose gp-about">
+    <h2 id="about"><span class="l-ja">このページのデータについて</span><span class="l-en">About the data on this page</span><span class="l-fr">À propos des données de cette page</span></h2>
+    <ul>
+      <li><span class="l-ja"><b>写本の木</b>：写本と文書の並び・題名・リンク先は HOME の文書一覧と同じものです。形態素の数・方言は全文テキストの TEI から数えた値（<a href="data/fulltext_stats.json">data/fulltext_stats.json</a>）です。XI,2 の後の短い典礼文（XI,2a–2e）は、全文テキストで別の文書になっているので、XI,2 の下に分けて示します。</span><span class="l-en"><b>Codex tree</b>: the order, titles and links of codices and texts are those of the list on the Home page. Morpheme counts and dialects are counted from the TEI of the full texts (<a href="data/fulltext_stats.json">data/fulltext_stats.json</a>). The short liturgical pieces after XI,2 (XI,2a–2e) are separate documents in the full text, so they are shown under XI,2.</span><span class="l-fr"><b>Arbre des codices</b> : l’ordre, les titres et les liens des codices et des textes sont ceux de la liste de l’accueil. Le nombre de morphèmes et le dialecte sont comptés sur le TEI des textes intégraux (<a href="data/fulltext_stats.json">data/fulltext_stats.json</a>). Les courtes pièces liturgiques après XI,2 (XI,2a–2e) sont des documents distincts dans le texte intégral : elles figurent sous XI,2.</span></li>
+      <li><span class="l-ja"><b>知識グラフ</b>：「同じ作品」は写本の中にある同じ作品の別の写し（ヨハネのアポクリュフォン II,1・III,1・IV,1 など、通用の同定）です。「並行箇所」は <a href="data/parallels.xml">data/parallels.xml</a> の自動照合による箇所の対応で、線のラベルはその数です。「研究」は文書カタログ（<a href="data/catalog.xml">data/catalog.xml</a>）が文献を挙げて記している関連です。「人名・地名など」は、辞書（<a href="lexicon.html">コプト語辞書</a>）で固有名詞とした語のうち、全文テキストの自動解析でレンマとして現れたもので、文書ごとの出現数を数えています。辞書に固有名詞として載っていない名前は含みません。神学的な解釈にもとづく関係（神話上の系譜など）は載せていません。</span><span class="l-en"><b>Knowledge graph</b>: “same work” joins copies of one work within the codices (the Apocryphon of John in II,1, III,1 and IV,1, and so on: the usual identifications). “Parallel passages” are the automatically aligned passages of <a href="data/parallels.xml">data/parallels.xml</a>; the label on the line gives their number. “Study” is a connection recorded with a reference in the document catalogue (<a href="data/catalog.xml">data/catalog.xml</a>). “Names” are the words marked as proper nouns in the lexicon (<a href="lexicon.html">Coptic lexicon</a>) that occur as lemmas in the automatic analysis of the full texts, counted per text; names not marked as proper nouns in the lexicon are left out. No relation based on theological interpretation (mythological genealogies and the like) is included.</span><span class="l-fr"><b>Graphe de connaissances</b> : « même œuvre » relie les copies d’une même œuvre dans les codices (le Livre des secrets de Jean en II,1, III,1 et IV,1, etc. : identifications usuelles). Les « passages parallèles » sont les correspondances alignées automatiquement de <a href="data/parallels.xml">data/parallels.xml</a> ; l’étiquette de la ligne en donne le nombre. « Étude » est un lien consigné avec une référence dans le catalogue des documents (<a href="data/catalog.xml">data/catalog.xml</a>). Les « noms » sont les mots notés comme noms propres dans le lexique (<a href="lexicon.html">lexique copte</a>) qui apparaissent comme lemmes dans l’analyse automatique des textes intégraux, comptés par texte ; les noms non notés comme noms propres dans le lexique sont omis. Aucune relation fondée sur une interprétation théologique (généalogies mythologiques, etc.) n’y figure.</span></li>
+      <li><span class="l-ja"><b>係り受けの木</b>：文書ごとの CoNLL-U（<code>source/nhc_fulltext_split/conllu/</code>）をそのまま読み込んで描きます。1 文は TEI の 1 セグメント（<code>&lt;s&gt;</code>）にあたり、NLP が 1 つのセグメントを 2 文以上に分けた所もあります。品詞とレンマは本文ビュワーと同じ書き方に読み替えています（人称代名詞は PPER、冠詞と人称代名詞のレンマは語形）。関係の名前は <a href="https://universaldependencies.org/u/dep/" target="_blank" rel="noopener">Universal Dependencies</a> のものです。</span><span class="l-en"><b>Dependency tree</b>: drawn directly from the CoNLL-U file of each text (<code>source/nhc_fulltext_split/conllu/</code>). One sentence corresponds to one TEI segment (<code>&lt;s&gt;</code>); in some places the NLP split a segment into two or more sentences. Parts of speech and lemmas are given as in the text reader (personal pronouns as PPER; for articles and personal pronouns the lemma is the form). The relation names are those of <a href="https://universaldependencies.org/u/dep/" target="_blank" rel="noopener">Universal Dependencies</a>.</span><span class="l-fr"><b>Arbre de dépendances</b> : dessiné directement d’après le fichier CoNLL-U de chaque texte (<code>source/nhc_fulltext_split/conllu/</code>). Une phrase correspond à un segment TEI (<code>&lt;s&gt;</code>) ; par endroits, le NLP a divisé un segment en deux phrases ou plus. Catégories et lemmes suivent le lecteur de texte (pronoms personnels en PPER ; pour les articles et pronoms personnels, le lemme est la forme). Les noms de relations sont ceux des <a href="https://universaldependencies.org/u/dep/" target="_blank" rel="noopener">Universal Dependencies</a>.</span></li>
+      <li><span class="l-ja"><b>レンマのつながり</b>：同じ CoNLL-U から、内容語（名詞・固有名詞・動詞・状態形・命令形・接尾辞活用の動詞・副詞・数詞）のレンマどうしの係り受けを、（係り先, 関係, 前置詞, 係る語）の組ごとに数えたもの（<a href="data/lemma_graph.json">data/lemma_graph.json</a>）です。前置詞は、関係が obl・nmod のときに係る語に付いている前置詞です。2 回以上現れた組だけを載せ、組ごとに例を 3 つまで示します。冠詞・人称代名詞・助動詞などの機能語どうしの関係は数えていません。</span><span class="l-en"><b>Lemma network</b>: from the same CoNLL-U, the dependencies between lemmas of content words (nouns, proper nouns, verbs, statives, imperatives, suffixally conjugated verbs, adverbs, numerals), counted per combination of head, relation, preposition and dependent (<a href="data/lemma_graph.json">data/lemma_graph.json</a>). The preposition is the one attached to the dependent when the relation is obl or nmod. Only combinations found at least twice are included, each with up to three examples. Relations among function words (articles, personal pronouns, auxiliaries…) are not counted.</span><span class="l-fr"><b>Réseau des lemmes</b> : à partir des mêmes CoNLL-U, les dépendances entre lemmes de mots pleins (noms, noms propres, verbes, statifs, impératifs, verbes à conjugaison suffixale, adverbes, numéraux), comptées par combinaison de tête, relation, préposition et dépendant (<a href="data/lemma_graph.json">data/lemma_graph.json</a>). La préposition est celle du dépendant quand la relation est obl ou nmod. Seules les combinaisons attestées au moins deux fois figurent, chacune avec trois exemples au plus. Les relations entre mots outils (articles, pronoms personnels, auxiliaires…) ne sont pas comptées.</span></li>
+      <li><span class="l-ja"><b>作り方</b>：<code>data/graph.json</code> と <code>data/lemma_graph.json</code> は <code>scripts/build_graphs.py</code> が書き出します（<code>scripts/build_site.py</code> を実行すると一緒に作り直されます）。語義は <a href="data/lexicon.xml">data/lexicon.xml</a>、品詞の名前は <a href="data/pos_labels.json">data/pos_labels.json</a> から読みます。</span><span class="l-en"><b>How it is made</b>: <code>data/graph.json</code> and <code>data/lemma_graph.json</code> are written by <code>scripts/build_graphs.py</code> (rebuilt together with the rest by <code>scripts/build_site.py</code>). Senses come from <a href="data/lexicon.xml">data/lexicon.xml</a>, names of parts of speech from <a href="data/pos_labels.json">data/pos_labels.json</a>.</span><span class="l-fr"><b>Fabrication</b> : <code>data/graph.json</code> et <code>data/lemma_graph.json</code> sont écrits par <code>scripts/build_graphs.py</code> (reconstruits avec le reste par <code>scripts/build_site.py</code>). Les sens viennent de <a href="data/lexicon.xml">data/lexicon.xml</a>, les noms de catégories de <a href="data/pos_labels.json">data/pos_labels.json</a>.</span></li>
+    </ul>
+  </section>
+</main>
+
+<footer class="site-foot">
+  <a href="index.html"><span class="l-ja">HOME</span><span class="l-en">Home</span><span class="l-fr">Accueil</span></a>
+  · <a href="lexicon.html"><span class="l-ja">辞書</span><span class="l-en">Lexicon</span><span class="l-fr">Lexique</span></a>
+  · <a href="search.html"><span class="l-ja">検索・統計</span><span class="l-en">Search</span><span class="l-fr">Recherche</span></a>
+  · <a href="project.html"><span class="l-ja">プロジェクトについて</span><span class="l-en">About</span><span class="l-fr">À propos</span></a>
+</footer>
+</body>
+</html>

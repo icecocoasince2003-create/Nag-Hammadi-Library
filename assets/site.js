@@ -26,6 +26,7 @@
     { id: "corpus", href: "index.html#corpus",   ja: "文書一覧",         en: "Texts",           fr: "Textes" },
     { id: "lexicon",href: "lexicon.html",        ja: "辞書",            en: "Lexicon",         fr: "Lexique" },
     { id: "search", href: "search.html",         ja: "検索・統計",        en: "Search",          fr: "Recherche" },
+    { id: "graph",  href: "graph.html",          ja: "グラフ",           en: "Graphs",          fr: "Graphes" },
     { id: "guide",  href: "guide.html",          ja: "はじめての方へ",    en: "Getting started", fr: "Premiers pas" },
     { id: "gnosis", href: "gnosticism.html",     ja: "グノーシス主義とは", en: "Gnosticism",      fr: "Le gnosticisme" },
     { id: "project",href: "project.html",        ja: "プロジェクト",     en: "About",           fr: "Le projet" },
@@ -250,6 +251,7 @@
     if (p.indexOf("search") === 0) return "search";
     if (p.indexOf("stats") === 0) return "search";   // 旧 stats.html（search.html?view=stats への転送）
     if (p.indexOf("lexicon") === 0) return "lexicon";
+    if (p.indexOf("graph") === 0) return "graph";
     if (p.indexOf("guide") === 0) return "guide";
     if (p.indexOf("gnosticism") === 0) return "gnosis";
     if (p.indexOf("project") === 0) return "project";
