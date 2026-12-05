@@ -83,11 +83,14 @@ test("closed from the keyboard, the panel gives the focus back to its mark", asy
 });
 
 test("the marks come back after the text is drawn again (an option is switched)", async () => {
-  const box = D.getElementById("oInter");
+  // 〈語義と品詞を重ねる〉は main 5620686 から初めはオン。どちらの状態から始まっても、切り替えて戻す
+  const box = D.getElementById("oInter"), inter = () => !!D.querySelector("#text.inter"), was = inter();
   box.click();
-  await waitFor(() => D.querySelector("#text.inter"), "interlinear view");
+  await waitFor(() => inter() !== was, "the view is switched");
   await waitFor(() => D.querySelectorAll("#text .xpar").length === 2, "two marks again");
   box.click();
+  await waitFor(() => inter() === was, "the view is switched back");
+  await waitFor(() => D.querySelectorAll("#text .xpar").length === 2, "two marks after switching back");
 });
 
 test("without external links (the real data/parallels.xml) there are no marks", async () => {
