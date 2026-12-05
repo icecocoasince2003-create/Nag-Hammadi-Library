@@ -1,27 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   republic_greek.xml — ギリシア語パラレル本文
-  Plato, Republic (Politeia) IX 588b-589b / OCT (ed. J. Burnet), public domain.
+  Plato, Republic (Politeia) IX 588b–589b, ed. J. Burnet (Oxford Classical Texts), public domain.
+  本文は Perseus Digital Library（Perseus:text:1999.01.0167）にある Burnet の本文を、そのまま写したものです
+  （高点の ":" だけを "·" に）。コプト語訳が終わる φύεσθαι までを収めます。
 
-  ▸ 構成（TEI 標準の書き方。2026-11-18 に移行）
+  ▸ 構成（TEI 標準の書き方）
      1. <div type="greek-parallel">             ギリシア語本文  <s xml:id="grc-N" corresp="republic_tei.xml#rep-N">…</s>
+                                                その中の語は <w>、句読点は <pc>
      2. <div type="translation" xml:lang="ja">   その和訳        <seg corresp="#grc-N">…</seg>
      3. <div type="translation" xml:lang="en">   その英訳        <seg corresp="#grc-N">…</seg>
+     <s> の @corresp は、コプト語本文 republic_tei.xml の <s xml:id="rep-N"> を指します（55 セグメントすべてにあります）。
+
+  ▸ 語の書き方
+     <w xml:id="grc-N.M" type="品詞" lemma="見出し形" corresp="republic_tei.xml#rep-N.K …">語形</w><pc>,</pc>
+       xml:id   grc-（セグメントの番号）.（そのセグメントの何番目の語か）
+       type     品詞。Universal Dependencies の UPOS（コプト語の本文と同じく、品詞は @type に書きます）:
+                NOUN 名詞 / PROPN 固有名詞 / VERB 動詞 / AUX 助動詞（コピュラの εἰμί）/ ADJ 形容詞 / ADV 副詞 /
+                PRON 代名詞（指示・関係・不定・疑問も）/ DET 冠詞 / ADP 前置詞 / CCONJ 等位接続詞 / SCONJ 従属接続詞 /
+                PART 小辞（δέ μέν γάρ οὖν δή ἄν οὐ μή など）/ NUM 数詞 / INTJ 間投詞
+       lemma    辞書の見出し形
+       corresp  対応するコプト語の語。republic_tei.xml の <w xml:id="rep-N.K">（セグメント N の K 番目の語）を、
+                空白で区切っていくつでも。前後のセグメントの語を指してもかまいません。対応する語が無ければ書きません。
+     句読点は直前の語のすぐ後ろに <pc>…</pc> と書きます（あいだに空白を入れない）。語と語のあいだは改行で区切ります。
+     ＝ <s> の中の空白を 1 つにまとめると、そのままギリシア語の本文になります。
 
   ▸ 編集方法
-     各 <s> の @corresp は、コプト語本文 republic_tei.xml の <s xml:id="rep-N"> を指します。
-     xml:id は、対応する rep-番号に合わせて grc-N とします。
-     ・ギリシア語を直す … 1 の <s xml:id="grc-N"> の中身を書き換える。
+     ・語の対応を直す … <w> の @corresp を書き換える。コプト語の語の番号は republic_tei.xml の <w> の xml:id にあります。
+     ・ギリシア語の区切りを直す … <w> を隣の <s> へ移し、移した語と、同じ <s> の後ろの語の xml:id を番号順に付け直す。
+       訳（2・3 の <seg>）も合わせて直す。
      ・訳を直す … 2・3 の <seg corresp="#grc-N"> の中身を書き換える。
-     ・新しく対応づける … 1 に <s xml:id="grc-N" corresp="republic_tei.xml#rep-N">…</s> を番号順の位置に足し、
-       2・3 にも同じ位置に <seg corresp="#grc-N">…</seg> を足す。
-     コプト語が独自に展開・逸脱していてギリシア語が無い箇所には、<s> を置きません。
 
   ▸ @cert（確度）
-     cert="low" = 暫定整列（要 Burnet/OCT 校訂）。確定したら cert="high" に変えるか、属性を削除。
-     （以前は独自の値 "prov" でした。TEI の @cert が取れる値は high / medium / low / unknown です。）
+     <s> の cert="low" … セグメントの切り方と語の対応は暫定（要確認）。確かめたら cert="high" に変えるか、属性を削除。
 
-  ▸ 翻訳の権利: ギリシア語=public domain / 和訳・英訳=本プロジェクト(CC BY 4.0)
+  ▸ 権利: ギリシア語＝public domain / 和訳・英訳・セグメントの切り方・語の対応・品詞＝本プロジェクト（CC BY 4.0）
 
   ▸ 点検: python3 scripts/check_tei.py （ポインタの切れや書き方の誤りを報告します）
 -->
@@ -32,21 +45,21 @@
         <title>Plato, Republic 588B-589B — Greek parallel, aligned to NHC VI,5</title>
       </titleStmt>
       <publicationStmt>
-        <p>Greek = Plato, Republic (OCT/Burnet, public domain). Japanese/English of the Greek = this project (CC BY 4.0). First-pass alignment to the Coptic; segments marked cert="low" require verification.</p>
+        <p>Greek = Plato, Republic, ed. J. Burnet (Oxford Classical Texts), public domain, as given by the Perseus Digital Library. Japanese and English translations of the Greek, the division into segments, the word alignment and the part-of-speech tags = this project (CC BY 4.0). The division and the alignment are provisional (cert="low") and need checking.</p>
       </publicationStmt>
       <sourceDesc>
         <bibl xml:id="src_grc">
           <author>Plato</author>
           <title level="m">Republic (Politeia) IX, 588b-589b</title>
           <editor role="general">J. Burnet (OCT)</editor>
-          <note>public domain</note>
+          <note>public domain. Text as in the Perseus Digital Library (Perseus:text:1999.01.0167), from 588b to φύεσθαι in 589b; the high stop is written “·” (U+00B7) where Perseus has “:”.</note>
         </bibl>
       </sourceDesc>
     </fileDesc>
     <encodingDesc>
       <editorialDecl>
-        <p xml:lang="ja">ギリシア語本文は <gi>s</gi> に分け、それぞれが <att>corresp</att> でコプト語本文（<ref target="republic_tei.xml">republic_tei.xml</ref>）の <gi>s</gi> を指します。ギリシア語の和訳・英訳は <gi>div</gi>（<att>type</att>="translation"）に置き、<gi>seg</gi> の <att>corresp</att> でギリシア語の <gi>s</gi> と対応づけます。<att>cert</att>="low" は暫定の整列（Burnet の校訂本文での確認が必要）を表します。コプト語が独自に展開していてギリシア語が無い箇所には <gi>s</gi> を置きません。</p>
-        <p xml:lang="en">The Greek text is divided into <gi>s</gi> elements, each pointing with <att>corresp</att> to an <gi>s</gi> of the Coptic text (<ref target="republic_tei.xml">republic_tei.xml</ref>). The Japanese and English translations of the Greek are in <gi>div</gi> elements (<att>type</att>="translation"); each <gi>seg</gi> is aligned with a Greek <gi>s</gi> by <att>corresp</att>. <att>cert</att>="low" marks a provisional alignment, to be verified against Burnet's text. Where the Coptic goes its own way and has no Greek counterpart, there is no <gi>s</gi>.</p>
+        <p xml:lang="ja">ギリシア語本文は <gi>s</gi> に分け、それぞれが <att>corresp</att> でコプト語本文（<ref target="republic_tei.xml">republic_tei.xml</ref>）の <gi>s</gi> を指します。語は <gi>w</gi>、句読点は <gi>pc</gi> です。<gi>w</gi> の <att>type</att> は品詞で、Universal Dependencies の UPOS を使います、<att>lemma</att> は見出し形で、<att>corresp</att> は対応するコプト語の <gi>w</gi>（rep-（セグメントの番号）.（何番目の語か））を指します。対応するコプト語の語が無い語には <att>corresp</att> がありません。ギリシア語の和訳・英訳は <gi>div</gi>（<att>type</att>="translation"）に置き、<gi>seg</gi> の <att>corresp</att> でギリシア語の <gi>s</gi> と対応づけます。<att>cert</att>="low" は、セグメントの切り方と語の対応が暫定（確認が必要）であることを表します。</p>
+        <p xml:lang="en">The Greek text is divided into <gi>s</gi> elements, each pointing with <att>corresp</att> to an <gi>s</gi> of the Coptic text (<ref target="republic_tei.xml">republic_tei.xml</ref>). Words are <gi>w</gi> and punctuation is <gi>pc</gi>. The <att>type</att> of a <gi>w</gi> is its part of speech, a Universal Dependencies UPOS tag, <att>lemma</att> its dictionary form, and <att>corresp</att> points to the corresponding Coptic <gi>w</gi> elements (rep-N.M: the M-th word of segment N); a word with no Coptic counterpart has no <att>corresp</att>. The Japanese and English translations of the Greek are in <gi>div</gi> elements (<att>type</att>="translation"); each <gi>seg</gi> is aligned with a Greek <gi>s</gi> by <att>corresp</att>. <att>cert</att>="low" marks the division into segments and the word alignment as provisional, to be checked.</p>
       </editorialDecl>
     </encodingDesc>
     <profileDesc>
@@ -57,6 +70,7 @@
       </langUsage>
     </profileDesc>
     <revisionDesc>
+      <change when="2026-12-05">The Greek was replaced by Burnet’s text of 588b–589b as given by the Perseus Digital Library, up to φύεσθαι, where the Coptic ends, and divided anew over all 55 segments of the Coptic (the earlier text was partly paraphrased and covered 30 segments). Each word is now a <gi>w</gi> with a part of speech (<att>type</att>, Universal Dependencies UPOS), a lemma and, where there is one, a pointer (<att>corresp</att>) to the corresponding words of the Coptic; punctuation is <gi>pc</gi>. The Japanese and English translations were rewritten to match. The division and the word alignment are provisional (<att>cert</att>="low").</change>
       <change when="2026-11-18">Project-specific markup replaced by TEI elements and attributes: the Greek is now the content of each <gi>s</gi> (it was in a child element); its translations are in <gi>div</gi> type="translation", aligned by <att>corresp</att>; <att>corresp</att> names the file as well as the segment; cert="low" replaces the project value "prov"; the 25 empty placeholders for segments without a Greek counterpart were removed. The Greek text and its translations are unchanged.</change>
     </revisionDesc>
   </teiHeader>
@@ -64,105 +78,565 @@
     <body>
       <div type="greek-parallel" subtype="republic">
         <ab>
-          <s xml:id="grc-1" corresp="republic_tei.xml#rep-1">ἐπειδὴ ἐνταῦθα λόγου γεγόναμεν,</s>
-          <s xml:id="grc-2" corresp="republic_tei.xml#rep-2">πάλιν ἀναλάβωμεν τὰ πρῶτα λεχθέντα.</s>
-          <s xml:id="grc-3" corresp="republic_tei.xml#rep-3" cert="low">ἦν δέ πού τι λεγόμενον,</s>
-          <s xml:id="grc-4" corresp="republic_tei.xml#rep-4">ὅτι λυσιτελοῖ ἀδικία τῷ τελέως μὲν ἀδίκῳ, δοξαζομένῳ δὲ δικαίῳ.</s>
-          <s xml:id="grc-6" corresp="republic_tei.xml#rep-6" cert="low">ἢ οὐχ οὕτως ἐλέχθη;</s>
-          <s xml:id="grc-7" corresp="republic_tei.xml#rep-7" cert="low">οὕτω μὲν οὖν.</s>
-          <s xml:id="grc-8" corresp="republic_tei.xml#rep-8" cert="low">νῦν δή, ἔφην,</s>
-          <s xml:id="grc-9" corresp="republic_tei.xml#rep-9" cert="low">αὐτῷ διαλεγώμεθα, ἐπειδὴ διωμολογησάμεθα,</s>
-          <s xml:id="grc-10" corresp="republic_tei.xml#rep-10" cert="low">τό τε ἀδικεῖν</s>
-          <s xml:id="grc-11" corresp="republic_tei.xml#rep-11" cert="low">καὶ τὸ δίκαια πράττειν,</s>
-          <s xml:id="grc-12" corresp="republic_tei.xml#rep-12" cert="low">ἣν ἑκάτερον ἔχει δύναμιν.</s>
-          <s xml:id="grc-13" corresp="republic_tei.xml#rep-13">πλάσαντες οὖν τῆς ψυχῆς εἰκόνα λόγῳ,</s>
-          <s xml:id="grc-14" corresp="republic_tei.xml#rep-14" cert="low">ἵνα εἰδῇ ὁ ἐκεῖνα λέγων οἷον ἔλεγεν.</s>
-          <!-- rep-16/17: コプト語本文の区切りに合わせ、Χιμαίρας…Κερβέρου の句を rep-16 から rep-17 へ移して再整列（要 Burnet/OCT 確認）。 -->
-          <s xml:id="grc-16" corresp="republic_tei.xml#rep-16" cert="low">οἷαι δὲ μυθολογοῦνται παλαιαὶ γενέσθαι φύσεις,</s>
-          <s xml:id="grc-17" corresp="republic_tei.xml#rep-17" cert="low">ἥ τε Χιμαίρας καὶ Σκύλλης καὶ Κερβέρου, καὶ ἄλλαι τινὲς συχναὶ λέγονται,</s>
-          <s xml:id="grc-18" corresp="republic_tei.xml#rep-18">εἰς μίαν ἰδέαν συνελθεῖν.</s>
-          <s xml:id="grc-19" corresp="republic_tei.xml#rep-19">πλάττε τοίνυν μίαν μὲν ἰδέαν θηρίου ποικίλου καὶ πολυκεφάλου,</s>
-          <s xml:id="grc-21" corresp="republic_tei.xml#rep-21">πλάττε τοίνυν μίαν μὲν ἰδέαν θηρίου ποικίλου καὶ πολυκεφάλου,</s>
-          <s xml:id="grc-22" corresp="republic_tei.xml#rep-22">ἡμέρων δὲ θηρίων ἔχοντος κεφαλὰς κύκλῳ καὶ ἀγρίων,</s>
-          <s xml:id="grc-23" corresp="republic_tei.xml#rep-23">καὶ δυνατοῦ μεταβάλλειν καὶ φύειν ἐξ αὑτοῦ πάντα ταῦτα.</s>
-          <s xml:id="grc-26" corresp="republic_tei.xml#rep-26">μίαν δὴ τοίνυν ἄλλην ἰδέαν λέοντος, μίαν δὲ ἀνθρώπου·</s>
-          <s xml:id="grc-32" corresp="republic_tei.xml#rep-32">πολὺ δὲ μέγιστον ἔστω τὸ πρῶτον καὶ δεύτερον τὸ δεύτερον.</s>
-          <s xml:id="grc-34" corresp="republic_tei.xml#rep-34">σύναπτε τοίνυν αὐτὰ εἰς ἓν τρία ὄντα, ὥστε πῃ συμπεφυκέναι ἀλλήλοις.</s>
-          <s xml:id="grc-36" corresp="republic_tei.xml#rep-36">περίπλασον δὴ αὐτοῖς ἔξωθεν ἑνὸς εἰκόνα, τὴν τοῦ ἀνθρώπου,</s>
-          <s xml:id="grc-37" corresp="republic_tei.xml#rep-37">ὥστε τῷ μὴ δυναμένῳ τὰ ἐντὸς ὁρᾶν, ἀλλὰ τὸ ἔξω μόνον ἔλυτρον ὁρῶντι,</s>
-          <s xml:id="grc-39" corresp="republic_tei.xml#rep-39">ἓν ζῷον φαίνεσθαι, ἄνθρωπον.</s>
-          <s xml:id="grc-41" corresp="republic_tei.xml#rep-41">λέγωμεν δὴ τῷ λέγοντι ὡς λυσιτελεῖ τούτῳ τῷ ἀνθρώπῳ ἀδικεῖν,</s>
-          <s xml:id="grc-42" corresp="republic_tei.xml#rep-42">δικαιοπραγεῖν δὲ οὐ συμφέρειν.</s>
-          <s xml:id="grc-53" corresp="republic_tei.xml#rep-53">ὥσπερ γεωργὸς τὰ μὲν ἥμερα τρέφων καὶ τιθασεύων,</s>
-          <s xml:id="grc-55" corresp="republic_tei.xml#rep-55">τὰ δὲ ἄγρια ἀποκωλύων φύεσθαι.</s>
+          <s xml:id="grc-1" corresp="republic_tei.xml#rep-1" cert="low">
+            <w xml:id="grc-1.1" type="INTJ" lemma="εἶεν">εἶεν</w>
+            <w xml:id="grc-1.2" type="PART" lemma="δή">δή</w><pc>,</pc>
+            <w xml:id="grc-1.3" type="VERB" lemma="λέγω">εἶπον</w><pc>·</pc>
+            <w xml:id="grc-1.4" type="SCONJ" lemma="ἐπειδή" corresp="republic_tei.xml#rep-1.1">ἐπειδὴ</w>
+            <w xml:id="grc-1.5" type="ADV" lemma="ἐνταῦθα" corresp="republic_tei.xml#rep-1.9 republic_tei.xml#rep-1.10 republic_tei.xml#rep-1.11">ἐνταῦθα</w>
+            <w xml:id="grc-1.6" type="NOUN" lemma="λόγος" corresp="republic_tei.xml#rep-1.8">λόγου</w>
+            <w xml:id="grc-1.7" type="VERB" lemma="γίγνομαι" corresp="republic_tei.xml#rep-1.2 republic_tei.xml#rep-1.3 republic_tei.xml#rep-1.4 republic_tei.xml#rep-1.5">γεγόναμεν</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-2" corresp="republic_tei.xml#rep-2" cert="low">
+            <w xml:id="grc-2.1" type="VERB" lemma="ἀναλαμβάνω" corresp="republic_tei.xml#rep-2.1 republic_tei.xml#rep-2.2 republic_tei.xml#rep-2.3">ἀναλάβωμεν</w>
+            <w xml:id="grc-2.2" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-2.8">τὰ</w>
+            <w xml:id="grc-2.3" type="ADJ" lemma="πρῶτος" corresp="republic_tei.xml#rep-2.9">πρῶτα</w>
+            <w xml:id="grc-2.4" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-2.10 republic_tei.xml#rep-2.11 republic_tei.xml#rep-2.12 republic_tei.xml#rep-2.13">λεχθέντα</w><pc>,</pc>
+            <w xml:id="grc-2.5" type="ADP" lemma="διά">δι᾽</w>
+            <w xml:id="grc-2.6" type="PRON" lemma="ὅς">ἃ</w>
+            <w xml:id="grc-2.7" type="ADV" lemma="δεῦρο">δεῦρ᾽</w>
+            <w xml:id="grc-2.8" type="VERB" lemma="ἥκω">ἥκομεν</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-3" corresp="republic_tei.xml#rep-3" cert="low">
+            <w xml:id="grc-3.1" type="AUX" lemma="εἰμί">ἦν</w>
+            <w xml:id="grc-3.2" type="PART" lemma="δέ" corresp="republic_tei.xml#rep-3.1">δέ</w>
+            <w xml:id="grc-3.3" type="ADV" lemma="πού">που</w>
+            <w xml:id="grc-3.4" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-3.7 republic_tei.xml#rep-3.8 republic_tei.xml#rep-3.9 republic_tei.xml#rep-3.10 republic_tei.xml#rep-3.11">λεγόμενον</w>
+          </s>
+          <s xml:id="grc-4" corresp="republic_tei.xml#rep-4" cert="low">
+            <w xml:id="grc-4.1" type="VERB" lemma="λυσιτελέω" corresp="republic_tei.xml#rep-4.2">λυσιτελεῖν</w>
+            <w xml:id="grc-4.2" type="VERB" lemma="ἀδικέω" corresp="republic_tei.xml#rep-4.4 republic_tei.xml#rep-4.5 republic_tei.xml#rep-4.6 republic_tei.xml#rep-4.7 republic_tei.xml#rep-4.8 republic_tei.xml#rep-4.9 republic_tei.xml#rep-4.10">ἀδικεῖν</w>
+            <w xml:id="grc-4.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-4.3">τῷ</w>
+            <w xml:id="grc-4.4" type="ADV" lemma="τελέως" corresp="republic_tei.xml#rep-4.11">τελέως</w>
+            <w xml:id="grc-4.5" type="PART" lemma="μέν">μὲν</w>
+            <w xml:id="grc-4.6" type="ADJ" lemma="ἄδικος" corresp="republic_tei.xml#rep-4.4 republic_tei.xml#rep-4.5 republic_tei.xml#rep-4.6 republic_tei.xml#rep-4.7 republic_tei.xml#rep-4.8 republic_tei.xml#rep-4.9 republic_tei.xml#rep-4.10">ἀδίκῳ</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-5" corresp="republic_tei.xml#rep-5" cert="low">
+            <w xml:id="grc-5.1" type="VERB" lemma="δοξάζω" corresp="republic_tei.xml#rep-5.1 republic_tei.xml#rep-5.2 republic_tei.xml#rep-5.3 republic_tei.xml#rep-5.4">δοξαζομένῳ</w>
+            <w xml:id="grc-5.2" type="PART" lemma="δέ">δὲ</w>
+            <w xml:id="grc-5.3" type="ADJ" lemma="δίκαιος" corresp="republic_tei.xml#rep-5.5">δικαίῳ</w><pc>·</pc>
+          </s>
+          <s xml:id="grc-6" corresp="republic_tei.xml#rep-6" cert="low">
+            <w xml:id="grc-6.1" type="CCONJ" lemma="ἤ" corresp="republic_tei.xml#rep-6.1">ἢ</w>
+            <w xml:id="grc-6.2" type="PART" lemma="οὐ" corresp="republic_tei.xml#rep-6.2 republic_tei.xml#rep-6.4">οὐχ</w>
+            <w xml:id="grc-6.3" type="ADV" lemma="οὕτως" corresp="republic_tei.xml#rep-6.3 republic_tei.xml#rep-6.6 republic_tei.xml#rep-6.7">οὕτως</w>
+            <w xml:id="grc-6.4" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-6.8 republic_tei.xml#rep-6.9 republic_tei.xml#rep-6.10 republic_tei.xml#rep-6.11 republic_tei.xml#rep-6.12">ἐλέχθη</w><pc>;</pc>
+          </s>
+          <s xml:id="grc-7" corresp="republic_tei.xml#rep-7" cert="low">
+            <w xml:id="grc-7.1" type="ADV" lemma="οὕτως" corresp="republic_tei.xml#rep-7.1 republic_tei.xml#rep-7.4 republic_tei.xml#rep-7.5">οὕτω</w>
+            <w xml:id="grc-7.2" type="PART" lemma="μέν" corresp="republic_tei.xml#rep-7.2">μὲν</w>
+            <w xml:id="grc-7.3" type="PART" lemma="οὖν" corresp="republic_tei.xml#rep-7.2">οὖν</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-8" corresp="republic_tei.xml#rep-8" cert="low">
+            <w xml:id="grc-8.1" type="ADV" lemma="νῦν" corresp="republic_tei.xml#rep-8.5 republic_tei.xml#rep-8.6 republic_tei.xml#rep-8.7">νῦν</w>
+            <w xml:id="grc-8.2" type="PART" lemma="δή" corresp="republic_tei.xml#rep-8.8">δή</w><pc>,</pc>
+            <w xml:id="grc-8.3" type="VERB" lemma="φημί" corresp="republic_tei.xml#rep-8.1 republic_tei.xml#rep-8.2">ἔφην</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-9" corresp="republic_tei.xml#rep-9" cert="low">
+            <w xml:id="grc-9.1" type="PRON" lemma="αὐτός">αὐτῷ</w>
+            <w xml:id="grc-9.2" type="VERB" lemma="διαλέγομαι" corresp="republic_tei.xml#rep-9.1 republic_tei.xml#rep-9.2">διαλεγώμεθα</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-10" corresp="republic_tei.xml#rep-10" cert="low">
+            <w xml:id="grc-10.1" type="SCONJ" lemma="ἐπειδή" corresp="republic_tei.xml#rep-10.1">ἐπειδὴ</w>
+            <w xml:id="grc-10.2" type="VERB" lemma="διομολογέω" corresp="republic_tei.xml#rep-10.2 republic_tei.xml#rep-10.3 republic_tei.xml#rep-10.4 republic_tei.xml#rep-10.5">διωμολογησάμεθα</w>
+            <w xml:id="grc-10.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-10.9">τό</w>
+            <w xml:id="grc-10.4" type="CCONJ" lemma="τε">τε</w>
+            <w xml:id="grc-10.5" type="VERB" lemma="ἀδικέω" corresp="republic_tei.xml#rep-10.10 republic_tei.xml#rep-10.11 republic_tei.xml#rep-10.12">ἀδικεῖν</w>
+          </s>
+          <s xml:id="grc-11" corresp="republic_tei.xml#rep-11" cert="low">
+            <w xml:id="grc-11.1" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-11.1">καὶ</w>
+            <w xml:id="grc-11.2" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-11.4">τὸ</w>
+            <w xml:id="grc-11.3" type="ADJ" lemma="δίκαιος" corresp="republic_tei.xml#rep-11.5">δίκαια</w>
+            <w xml:id="grc-11.4" type="VERB" lemma="πράσσω" corresp="republic_tei.xml#rep-11.2">πράττειν</w>
+          </s>
+          <s xml:id="grc-12" corresp="republic_tei.xml#rep-12" cert="low">
+            <w xml:id="grc-12.1" type="PRON" lemma="ὅς">ἣν</w>
+            <w xml:id="grc-12.2" type="PRON" lemma="ἑκάτερος" corresp="republic_tei.xml#rep-12.1 republic_tei.xml#rep-12.2 republic_tei.xml#rep-12.3 republic_tei.xml#rep-12.4">ἑκάτερον</w>
+            <w xml:id="grc-12.3" type="VERB" lemma="ἔχω" corresp="republic_tei.xml#rep-12.5 republic_tei.xml#rep-12.6">ἔχει</w>
+            <w xml:id="grc-12.4" type="NOUN" lemma="δύναμις" corresp="republic_tei.xml#rep-12.8">δύναμιν</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-13" corresp="republic_tei.xml#rep-13" cert="low">
+            <w xml:id="grc-13.1" type="ADV" lemma="πῶς" corresp="republic_tei.xml#rep-13.1 republic_tei.xml#rep-13.2 republic_tei.xml#rep-13.4 republic_tei.xml#rep-13.5">πῶς</w><pc>;</pc>
+            <w xml:id="grc-13.2" type="VERB" lemma="φημί" corresp="republic_tei.xml#rep-13.6 republic_tei.xml#rep-13.7">ἔφη</w><pc>.</pc>
+            <w xml:id="grc-13.3" type="NOUN" lemma="εἰκών" corresp="republic_tei.xml#rep-13.10">εἰκόνα</w>
+            <w xml:id="grc-13.4" type="VERB" lemma="πλάσσω">πλάσαντες</w>
+            <w xml:id="grc-13.5" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-13.19">τῆς</w>
+            <w xml:id="grc-13.6" type="NOUN" lemma="ψυχή" corresp="republic_tei.xml#rep-13.20">ψυχῆς</w>
+            <w xml:id="grc-13.7" type="NOUN" lemma="λόγος" corresp="republic_tei.xml#rep-13.17">λόγῳ</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-14" corresp="republic_tei.xml#rep-14" cert="low">
+            <w xml:id="grc-14.1" type="SCONJ" lemma="ἵνα" corresp="republic_tei.xml#rep-14.1">ἵνα</w>
+            <w xml:id="grc-14.2" type="VERB" lemma="οἶδα" corresp="republic_tei.xml#rep-14.2 republic_tei.xml#rep-14.3 republic_tei.xml#rep-14.4 republic_tei.xml#rep-14.5">εἰδῇ</w>
+            <w xml:id="grc-14.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-14.7">ὁ</w>
+            <w xml:id="grc-14.4" type="PRON" lemma="ἐκεῖνος" corresp="republic_tei.xml#rep-14.13">ἐκεῖνα</w>
+            <w xml:id="grc-14.5" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-14.8 republic_tei.xml#rep-14.9 republic_tei.xml#rep-14.10 republic_tei.xml#rep-14.11 republic_tei.xml#rep-14.12">λέγων</w>
+            <w xml:id="grc-14.6" type="PRON" lemma="οἷος">οἷα</w>
+            <w xml:id="grc-14.7" type="VERB" lemma="λέγω">ἔλεγεν</w><pc>.</pc>
+            <w xml:id="grc-14.8" type="PRON" lemma="ποῖος">ποίαν</w>
+            <w xml:id="grc-14.9" type="PRON" lemma="τις">τινά</w><pc>;</pc>
+            <w xml:id="grc-14.10" type="VERB" lemma="ἠμί">ἦ</w>
+            <w xml:id="grc-14.11" type="PART" lemma="δέ">δ᾽</w>
+            <w xml:id="grc-14.12" type="PRON" lemma="ὅς">ὅς</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-15" corresp="republic_tei.xml#rep-15" cert="low">
+            <w xml:id="grc-15.1" type="DET" lemma="ὁ">τῶν</w>
+            <w xml:id="grc-15.2" type="PRON" lemma="τοιοῦτος">τοιούτων</w>
+            <w xml:id="grc-15.3" type="PRON" lemma="τις">τινά</w><pc>,</pc>
+            <w xml:id="grc-15.4" type="VERB" lemma="ἠμί">ἦν</w>
+            <w xml:id="grc-15.5" type="PART" lemma="δέ">δ᾽</w>
+            <w xml:id="grc-15.6" type="PRON" lemma="ἐγώ">ἐγώ</w><pc>,</pc>
+            <w xml:id="grc-15.7" type="PRON" lemma="οἷος" corresp="republic_tei.xml#rep-16.1">οἷαι</w>
+            <w xml:id="grc-15.8" type="VERB" lemma="μυθολογέω" corresp="republic_tei.xml#rep-15.5 republic_tei.xml#rep-15.6 republic_tei.xml#rep-15.7 republic_tei.xml#rep-15.8">μυθολογοῦνται</w>
+            <w xml:id="grc-15.9" type="ADJ" lemma="παλαιός">παλαιαὶ</w>
+          </s>
+          <s xml:id="grc-16" corresp="republic_tei.xml#rep-16" cert="low">
+            <w xml:id="grc-16.1" type="VERB" lemma="γίγνομαι" corresp="republic_tei.xml#rep-16.4 republic_tei.xml#rep-16.5 republic_tei.xml#rep-16.6 republic_tei.xml#rep-16.7 republic_tei.xml#rep-16.8">γενέσθαι</w>
+            <w xml:id="grc-16.2" type="NOUN" lemma="φύσις" corresp="republic_tei.xml#rep-16.10">φύσεις</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-17" corresp="republic_tei.xml#rep-17" cert="low">
+            <w xml:id="grc-17.1" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-17.2">ἥ</w>
+            <w xml:id="grc-17.2" type="CCONJ" lemma="τε" corresp="republic_tei.xml#rep-17.1">τε</w>
+            <w xml:id="grc-17.3" type="PROPN" lemma="Χίμαιρα" corresp="republic_tei.xml#rep-17.3">Χιμαίρας</w>
+            <w xml:id="grc-17.4" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-17.5" type="DET" lemma="ὁ">ἡ</w>
+            <w xml:id="grc-17.6" type="PROPN" lemma="Σκύλλα">Σκύλλης</w>
+            <w xml:id="grc-17.7" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-17.4">καὶ</w>
+            <w xml:id="grc-17.8" type="PROPN" lemma="Κέρβερος" corresp="republic_tei.xml#rep-17.6">Κερβέρου</w><pc>,</pc>
+            <w xml:id="grc-17.9" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-17.7">καὶ</w>
+            <w xml:id="grc-17.10" type="ADJ" lemma="ἄλλος" corresp="republic_tei.xml#rep-17.8 republic_tei.xml#rep-17.9">ἄλλαι</w>
+            <w xml:id="grc-17.11" type="PRON" lemma="τις">τινὲς</w>
+            <w xml:id="grc-17.12" type="ADJ" lemma="συχνός" corresp="republic_tei.xml#rep-17.10 republic_tei.xml#rep-17.11 republic_tei.xml#rep-17.12">συχναὶ</w>
+            <w xml:id="grc-17.13" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-17.13 republic_tei.xml#rep-17.14 republic_tei.xml#rep-17.15 republic_tei.xml#rep-17.16 republic_tei.xml#rep-17.17 republic_tei.xml#rep-17.18 republic_tei.xml#rep-17.19 republic_tei.xml#rep-17.20">λέγονται</w>
+          </s>
+          <s xml:id="grc-18" corresp="republic_tei.xml#rep-18" cert="low">
+            <w xml:id="grc-18.1" type="VERB" lemma="συμφύω" corresp="republic_tei.xml#rep-18.7 republic_tei.xml#rep-18.8 republic_tei.xml#rep-18.9 republic_tei.xml#rep-18.10 republic_tei.xml#rep-18.11">συμπεφυκυῖαι</w>
+            <w xml:id="grc-18.2" type="NOUN" lemma="ἰδέα" corresp="republic_tei.xml#rep-18.14">ἰδέαι</w>
+            <w xml:id="grc-18.3" type="ADJ" lemma="πολύς">πολλαὶ</w>
+          </s>
+          <s xml:id="grc-19" corresp="republic_tei.xml#rep-19" cert="low">
+            <w xml:id="grc-19.1" type="ADP" lemma="εἰς" corresp="republic_tei.xml#rep-19.7">εἰς</w>
+            <w xml:id="grc-19.2" type="NUM" lemma="εἷς" corresp="republic_tei.xml#rep-19.10">ἓν</w>
+            <w xml:id="grc-19.3" type="VERB" lemma="γίγνομαι" corresp="republic_tei.xml#rep-19.2 republic_tei.xml#rep-19.3 republic_tei.xml#rep-19.4">γενέσθαι</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-20" corresp="republic_tei.xml#rep-20" cert="low">
+            <w xml:id="grc-20.1" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-20.1 republic_tei.xml#rep-20.2 republic_tei.xml#rep-20.3 republic_tei.xml#rep-20.4 republic_tei.xml#rep-20.5">λέγονται</w>
+            <w xml:id="grc-20.2" type="PART" lemma="γάρ">γάρ</w><pc>,</pc>
+            <w xml:id="grc-20.3" type="VERB" lemma="φημί">ἔφη</w><pc>.</pc>
+            <w xml:id="grc-20.4" type="VERB" lemma="πλάσσω" corresp="republic_tei.xml#rep-20.7 republic_tei.xml#rep-20.8">πλάττε</w>
+            <w xml:id="grc-20.5" type="PART" lemma="τοίνυν" corresp="republic_tei.xml#rep-20.9">τοίνυν</w>
+          </s>
+          <s xml:id="grc-21" corresp="republic_tei.xml#rep-21" cert="low">
+            <w xml:id="grc-21.1" type="NUM" lemma="εἷς" corresp="republic_tei.xml#rep-21.5">μίαν</w>
+            <w xml:id="grc-21.2" type="PART" lemma="μέν" corresp="republic_tei.xml#rep-21.3">μὲν</w>
+            <w xml:id="grc-21.3" type="NOUN" lemma="ἰδέα" corresp="republic_tei.xml#rep-21.2">ἰδέαν</w>
+          </s>
+          <s xml:id="grc-22" corresp="republic_tei.xml#rep-22" cert="low">
+            <w xml:id="grc-22.1" type="NOUN" lemma="θηρίον" corresp="republic_tei.xml#rep-22.11">θηρίου</w>
+            <w xml:id="grc-22.2" type="ADJ" lemma="ποικίλος" corresp="republic_tei.xml#rep-22.12 republic_tei.xml#rep-22.13 republic_tei.xml#rep-22.14">ποικίλου</w>
+            <w xml:id="grc-22.3" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-22.4" type="ADJ" lemma="πολυκέφαλος" corresp="republic_tei.xml#rep-22.17 republic_tei.xml#rep-22.18 republic_tei.xml#rep-22.19">πολυκεφάλου</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-23" corresp="republic_tei.xml#rep-23" cert="low">
+            <w xml:id="grc-23.1" type="ADJ" lemma="ἥμερος" corresp="republic_tei.xml#rep-23.1 republic_tei.xml#rep-23.2">ἡμέρων</w>
+            <w xml:id="grc-23.2" type="PART" lemma="δέ" corresp="republic_tei.xml#rep-23.3">δὲ</w>
+            <w xml:id="grc-23.3" type="NOUN" lemma="θηρίον" corresp="republic_tei.xml#rep-23.15">θηρίων</w>
+            <w xml:id="grc-23.4" type="VERB" lemma="ἔχω">ἔχοντος</w>
+            <w xml:id="grc-23.5" type="NOUN" lemma="κεφαλή">κεφαλὰς</w>
+            <w xml:id="grc-23.6" type="NOUN" lemma="κύκλος">κύκλῳ</w>
+            <w xml:id="grc-23.7" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-23.8" type="ADJ" lemma="ἄγριος" corresp="republic_tei.xml#rep-23.17">ἀγρίων</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-24" corresp="republic_tei.xml#rep-24" cert="low">
+            <w xml:id="grc-24.1" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-24.2" type="ADJ" lemma="δυνατός" corresp="republic_tei.xml#rep-24.2 republic_tei.xml#rep-24.3 republic_tei.xml#rep-24.4">δυνατοῦ</w>
+            <w xml:id="grc-24.3" type="VERB" lemma="μεταβάλλω" corresp="republic_tei.xml#rep-24.5 republic_tei.xml#rep-24.6 republic_tei.xml#rep-24.7">μεταβάλλειν</w>
+          </s>
+          <s xml:id="grc-25" corresp="republic_tei.xml#rep-25" cert="low">
+            <w xml:id="grc-25.1" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-25.2" type="VERB" lemma="φύω" corresp="republic_tei.xml#rep-26.6 republic_tei.xml#rep-26.7 republic_tei.xml#rep-26.8">φύειν</w>
+            <w xml:id="grc-25.3" type="ADP" lemma="ἐκ" corresp="republic_tei.xml#rep-26.9">ἐξ</w>
+            <w xml:id="grc-25.4" type="PRON" lemma="ἑαυτοῦ" corresp="republic_tei.xml#rep-26.10">αὑτοῦ</w>
+            <w xml:id="grc-25.5" type="ADJ" lemma="πᾶς" corresp="republic_tei.xml#rep-25.3 republic_tei.xml#rep-25.4">πάντα</w>
+            <w xml:id="grc-25.6" type="PRON" lemma="οὗτος" corresp="republic_tei.xml#rep-25.2">ταῦτα</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-26" corresp="republic_tei.xml#rep-26" cert="low">
+            <w xml:id="grc-26.1" type="ADJ" lemma="δεινός" corresp="republic_tei.xml#rep-25.7 republic_tei.xml#rep-25.8 republic_tei.xml#rep-26.2 republic_tei.xml#rep-26.3">δεινοῦ</w>
+            <w xml:id="grc-26.2" type="NOUN" lemma="πλάστης" corresp="republic_tei.xml#rep-25.6">πλάστου</w><pc>,</pc>
+            <w xml:id="grc-26.3" type="VERB" lemma="φημί">ἔφη</w><pc>,</pc>
+            <w xml:id="grc-26.4" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-26.12">τὸ</w>
+            <w xml:id="grc-26.5" type="NOUN" lemma="ἔργον" corresp="republic_tei.xml#rep-26.13">ἔργον</w><pc>·</pc>
+          </s>
+          <s xml:id="grc-27" corresp="republic_tei.xml#rep-27" cert="low">
+            <w xml:id="grc-27.1" type="ADV" lemma="ὅμως">ὅμως</w>
+            <w xml:id="grc-27.2" type="PART" lemma="δέ">δέ</w><pc>,</pc>
+            <w xml:id="grc-27.3" type="SCONJ" lemma="ἐπειδή" corresp="republic_tei.xml#rep-27.1">ἐπειδὴ</w>
+            <w xml:id="grc-27.4" type="ADJ" lemma="εὔπλαστος" corresp="republic_tei.xml#rep-27.2 republic_tei.xml#rep-27.3 republic_tei.xml#rep-27.4 republic_tei.xml#rep-27.5 republic_tei.xml#rep-27.6">εὐπλαστότερον</w>
+            <w xml:id="grc-27.5" type="NOUN" lemma="κηρός">κηροῦ</w>
+          </s>
+          <s xml:id="grc-28" corresp="republic_tei.xml#rep-28" cert="low">
+            <w xml:id="grc-28.1" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-28.2">καὶ</w>
+            <w xml:id="grc-28.2" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-28.3">τῶν</w>
+            <w xml:id="grc-28.3" type="PRON" lemma="τοιοῦτος" corresp="republic_tei.xml#rep-28.4 republic_tei.xml#rep-28.5 republic_tei.xml#rep-28.6 republic_tei.xml#rep-28.7 republic_tei.xml#rep-28.8 republic_tei.xml#rep-28.9 republic_tei.xml#rep-28.10 republic_tei.xml#rep-28.11">τοιούτων</w>
+            <w xml:id="grc-28.4" type="NOUN" lemma="λόγος" corresp="republic_tei.xml#rep-28.20">λόγος</w><pc>,</pc>
+            <w xml:id="grc-28.5" type="VERB" lemma="πλάσσω" corresp="republic_tei.xml#rep-28.12 republic_tei.xml#rep-28.13 republic_tei.xml#rep-28.14 republic_tei.xml#rep-28.15">πεπλάσθω</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-29" corresp="republic_tei.xml#rep-29" cert="low">
+            <w xml:id="grc-29.1" type="NUM" lemma="εἷς" corresp="republic_tei.xml#rep-29.5">μίαν</w>
+            <w xml:id="grc-29.2" type="PART" lemma="δή" corresp="republic_tei.xml#rep-29.2">δὴ</w>
+            <w xml:id="grc-29.3" type="PART" lemma="τοίνυν" corresp="republic_tei.xml#rep-29.1">τοίνυν</w>
+          </s>
+          <s xml:id="grc-30" corresp="republic_tei.xml#rep-30" cert="low">
+            <w xml:id="grc-30.1" type="ADJ" lemma="ἄλλος" corresp="republic_tei.xml#rep-30.1 republic_tei.xml#rep-30.2">ἄλλην</w>
+            <w xml:id="grc-30.2" type="NOUN" lemma="ἰδέα" corresp="republic_tei.xml#rep-30.4 republic_tei.xml#rep-29.4">ἰδέαν</w>
+            <w xml:id="grc-30.3" type="NOUN" lemma="λέων" corresp="republic_tei.xml#rep-30.8">λέοντος</w><pc>,</pc>
+            <w xml:id="grc-30.4" type="NUM" lemma="εἷς" corresp="republic_tei.xml#rep-30.10 republic_tei.xml#rep-30.11">μίαν</w>
+            <w xml:id="grc-30.5" type="PART" lemma="δέ" corresp="republic_tei.xml#rep-30.9">δὲ</w>
+            <w xml:id="grc-30.6" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-30.16">ἀνθρώπου</w><pc>·</pc>
+          </s>
+          <s xml:id="grc-31" corresp="republic_tei.xml#rep-31" cert="low">
+            <w xml:id="grc-31.1" type="ADV" lemma="πολύς" corresp="republic_tei.xml#rep-31.4 republic_tei.xml#rep-31.5 republic_tei.xml#rep-31.6 republic_tei.xml#rep-31.7 republic_tei.xml#rep-31.8">πολὺ</w>
+            <w xml:id="grc-31.2" type="PART" lemma="δέ" corresp="republic_tei.xml#rep-31.1">δὲ</w>
+            <w xml:id="grc-31.3" type="ADJ" lemma="μέγας" corresp="republic_tei.xml#rep-31.4 republic_tei.xml#rep-31.5 republic_tei.xml#rep-31.6 republic_tei.xml#rep-31.7 republic_tei.xml#rep-31.8">μέγιστον</w>
+            <w xml:id="grc-31.4" type="AUX" lemma="εἰμί">ἔστω</w>
+            <w xml:id="grc-31.5" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-31.10">τὸ</w>
+            <w xml:id="grc-31.6" type="ADJ" lemma="πρῶτος" corresp="republic_tei.xml#rep-31.11">πρῶτον</w>
+          </s>
+          <s xml:id="grc-32" corresp="republic_tei.xml#rep-32" cert="low">
+            <w xml:id="grc-32.1" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-32.1">καὶ</w>
+            <w xml:id="grc-32.2" type="ADJ" lemma="δεύτερος" corresp="republic_tei.xml#rep-32.6 republic_tei.xml#rep-32.7">δεύτερον</w>
+            <w xml:id="grc-32.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-32.2">τὸ</w>
+            <w xml:id="grc-32.4" type="ADJ" lemma="δεύτερος" corresp="republic_tei.xml#rep-32.3 republic_tei.xml#rep-32.4">δεύτερον</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-33" corresp="republic_tei.xml#rep-33" cert="low">
+            <w xml:id="grc-33.1" type="PRON" lemma="οὗτος">ταῦτα</w><pc>,</pc>
+            <w xml:id="grc-33.2" type="VERB" lemma="φημί">ἔφη</w><pc>,</pc>
+            <w xml:id="grc-33.3" type="ADJ" lemma="ῥᾴδιος">ῥᾴω</w><pc>,</pc>
+            <w xml:id="grc-33.4" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-33.5" type="VERB" lemma="πλάσσω" corresp="republic_tei.xml#rep-33.1 republic_tei.xml#rep-33.2 republic_tei.xml#rep-33.3 republic_tei.xml#rep-33.4 republic_tei.xml#rep-33.5 republic_tei.xml#rep-33.6">πέπλασται</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-34" corresp="republic_tei.xml#rep-34" cert="low">
+            <w xml:id="grc-34.1" type="VERB" lemma="συνάπτω" corresp="republic_tei.xml#rep-34.3">σύναπτε</w>
+            <w xml:id="grc-34.2" type="PART" lemma="τοίνυν" corresp="republic_tei.xml#rep-34.1 republic_tei.xml#rep-34.2">τοίνυν</w>
+            <w xml:id="grc-34.3" type="PRON" lemma="αὐτός" corresp="republic_tei.xml#rep-34.4 republic_tei.xml#rep-34.5">αὐτὰ</w>
+            <w xml:id="grc-34.4" type="ADP" lemma="εἰς" corresp="republic_tei.xml#rep-34.13">εἰς</w>
+            <w xml:id="grc-34.5" type="NUM" lemma="εἷς" corresp="republic_tei.xml#rep-34.14 republic_tei.xml#rep-34.15 republic_tei.xml#rep-34.16">ἓν</w>
+          </s>
+          <s xml:id="grc-35" corresp="republic_tei.xml#rep-35" cert="low">
+            <w xml:id="grc-35.1" type="NUM" lemma="τρεῖς" corresp="republic_tei.xml#rep-35.1">τρία</w>
+            <w xml:id="grc-35.2" type="AUX" lemma="εἰμί" corresp="republic_tei.xml#rep-35.3">ὄντα</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-36" corresp="republic_tei.xml#rep-36" cert="low">
+            <w xml:id="grc-36.1" type="SCONJ" lemma="ὥστε" corresp="republic_tei.xml#rep-36.1">ὥστε</w>
+            <w xml:id="grc-36.2" type="ADV" lemma="πῃ">πῃ</w>
+            <w xml:id="grc-36.3" type="VERB" lemma="συμφύω" corresp="republic_tei.xml#rep-36.2 republic_tei.xml#rep-36.3 republic_tei.xml#rep-36.4 republic_tei.xml#rep-36.5">συμπεφυκέναι</w>
+            <w xml:id="grc-36.4" type="PRON" lemma="ἀλλήλων" corresp="republic_tei.xml#rep-36.6 republic_tei.xml#rep-36.7 republic_tei.xml#rep-36.8">ἀλλήλοις</w><pc>.</pc>
+            <w xml:id="grc-36.5" type="VERB" lemma="συνάπτω">συνῆπται</w><pc>,</pc>
+            <w xml:id="grc-36.6" type="VERB" lemma="φημί">ἔφη</w><pc>.</pc>
+            <w xml:id="grc-36.7" type="VERB" lemma="περιπλάσσω">περίπλασον</w>
+            <w xml:id="grc-36.8" type="PART" lemma="δή">δὴ</w>
+            <w xml:id="grc-36.9" type="PRON" lemma="αὐτός">αὐτοῖς</w>
+            <w xml:id="grc-36.10" type="ADV" lemma="ἔξωθεν" corresp="republic_tei.xml#rep-36.18">ἔξωθεν</w>
+            <w xml:id="grc-36.11" type="NUM" lemma="εἷς" corresp="republic_tei.xml#rep-36.17">ἑνὸς</w>
+            <w xml:id="grc-36.12" type="NOUN" lemma="εἰκών" corresp="republic_tei.xml#rep-36.15 republic_tei.xml#rep-36.16">εἰκόνα</w><pc>,</pc>
+            <w xml:id="grc-36.13" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-36.20 republic_tei.xml#rep-36.21">τὴν</w>
+            <w xml:id="grc-36.14" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-36.23">τοῦ</w>
+            <w xml:id="grc-36.15" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-36.24">ἀνθρώπου</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-37" corresp="republic_tei.xml#rep-37" cert="low">
+            <w xml:id="grc-37.1" type="SCONJ" lemma="ὥστε" corresp="republic_tei.xml#rep-37.1 republic_tei.xml#rep-37.2 republic_tei.xml#rep-37.3">ὥστε</w>
+            <w xml:id="grc-37.2" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-37.6 republic_tei.xml#rep-37.7">τῷ</w>
+            <w xml:id="grc-37.3" type="PART" lemma="μή" corresp="republic_tei.xml#rep-37.8">μὴ</w>
+            <w xml:id="grc-37.4" type="VERB" lemma="δύναμαι" corresp="republic_tei.xml#rep-37.9 republic_tei.xml#rep-37.10 republic_tei.xml#rep-37.11">δυναμένῳ</w>
+            <w xml:id="grc-37.5" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-37.17">τὰ</w>
+            <w xml:id="grc-37.6" type="ADV" lemma="ἐντός" corresp="republic_tei.xml#rep-37.18 republic_tei.xml#rep-37.19 republic_tei.xml#rep-37.20 republic_tei.xml#rep-37.21">ἐντὸς</w>
+            <w xml:id="grc-37.7" type="VERB" lemma="ὁράω" corresp="republic_tei.xml#rep-37.12 republic_tei.xml#rep-37.13 republic_tei.xml#rep-37.14 republic_tei.xml#rep-37.15">ὁρᾶν</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-38" corresp="republic_tei.xml#rep-38" cert="low">
+            <w xml:id="grc-38.1" type="CCONJ" lemma="ἀλλά" corresp="republic_tei.xml#rep-38.1">ἀλλὰ</w>
+            <w xml:id="grc-38.2" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-38.2">τὸ</w>
+            <w xml:id="grc-38.3" type="ADV" lemma="ἔξω" corresp="republic_tei.xml#rep-38.3 republic_tei.xml#rep-38.4">ἔξω</w>
+            <w xml:id="grc-38.4" type="ADV" lemma="μόνος" corresp="republic_tei.xml#rep-38.5">μόνον</w>
+            <w xml:id="grc-38.5" type="NOUN" lemma="ἔλυτρον">ἔλυτρον</w>
+            <w xml:id="grc-38.6" type="VERB" lemma="ὁράω" corresp="republic_tei.xml#rep-38.6 republic_tei.xml#rep-38.7 republic_tei.xml#rep-38.8 republic_tei.xml#rep-38.9 republic_tei.xml#rep-38.10 republic_tei.xml#rep-38.11">ὁρῶντι</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-39" corresp="republic_tei.xml#rep-39" cert="low">
+            <w xml:id="grc-39.1" type="NUM" lemma="εἷς">ἓν</w>
+            <w xml:id="grc-39.2" type="NOUN" lemma="ζῷον" corresp="republic_tei.xml#rep-39.14">ζῷον</w>
+            <w xml:id="grc-39.3" type="VERB" lemma="φαίνω" corresp="republic_tei.xml#rep-39.2 republic_tei.xml#rep-39.3 republic_tei.xml#rep-39.4 republic_tei.xml#rep-39.5">φαίνεσθαι</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-40" corresp="republic_tei.xml#rep-40" cert="low">
+            <w xml:id="grc-40.1" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-40.14">ἄνθρωπον</w><pc>.</pc>
+            <w xml:id="grc-40.2" type="VERB" lemma="περιπλάσσω" corresp="republic_tei.xml#rep-40.3 republic_tei.xml#rep-40.4 republic_tei.xml#rep-40.5 republic_tei.xml#rep-40.6 republic_tei.xml#rep-40.7 republic_tei.xml#rep-40.8 republic_tei.xml#rep-40.9">περιπέπλασται</w><pc>,</pc>
+            <w xml:id="grc-40.3" type="VERB" lemma="φημί">ἔφη</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-41" corresp="republic_tei.xml#rep-41" cert="low">
+            <w xml:id="grc-41.1" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-41.1 republic_tei.xml#rep-41.2">λέγωμεν</w>
+            <w xml:id="grc-41.2" type="PART" lemma="δή" corresp="republic_tei.xml#rep-41.3">δὴ</w>
+            <w xml:id="grc-41.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-41.5">τῷ</w>
+            <w xml:id="grc-41.4" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-41.6 republic_tei.xml#rep-41.7 republic_tei.xml#rep-41.8 republic_tei.xml#rep-41.9 republic_tei.xml#rep-41.10">λέγοντι</w>
+            <w xml:id="grc-41.5" type="SCONJ" lemma="ὡς" corresp="republic_tei.xml#rep-41.11">ὡς</w>
+            <w xml:id="grc-41.6" type="VERB" lemma="λυσιτελέω" corresp="republic_tei.xml#rep-41.12 republic_tei.xml#rep-41.13 republic_tei.xml#rep-41.14">λυσιτελεῖ</w>
+            <w xml:id="grc-41.7" type="PRON" lemma="οὗτος">τούτῳ</w>
+            <w xml:id="grc-41.8" type="VERB" lemma="ἀδικέω" corresp="republic_tei.xml#rep-41.17 republic_tei.xml#rep-41.18 republic_tei.xml#rep-41.19">ἀδικεῖν</w>
+            <w xml:id="grc-41.9" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-41.21">τῷ</w>
+            <w xml:id="grc-41.10" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-41.22">ἀνθρώπῳ</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-42" corresp="republic_tei.xml#rep-42" cert="low">
+            <w xml:id="grc-42.1" type="ADJ" lemma="δίκαιος">δίκαια</w>
+            <w xml:id="grc-42.2" type="PART" lemma="δέ">δὲ</w>
+            <w xml:id="grc-42.3" type="VERB" lemma="πράσσω">πράττειν</w>
+            <w xml:id="grc-42.4" type="PART" lemma="οὐ" corresp="republic_tei.xml#rep-42.15">οὐ</w>
+            <w xml:id="grc-42.5" type="VERB" lemma="συμφέρω" corresp="republic_tei.xml#rep-42.10 republic_tei.xml#rep-42.11 republic_tei.xml#rep-42.12">συμφέρει</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-43" corresp="republic_tei.xml#rep-43" cert="low">
+            <w xml:id="grc-43.1" type="SCONJ" lemma="ὅτι">ὅτι</w>
+            <w xml:id="grc-43.2" type="PRON" lemma="οὐδείς">οὐδὲν</w>
+            <w xml:id="grc-43.3" type="ADJ" lemma="ἄλλος">ἄλλο</w>
+            <w xml:id="grc-43.4" type="VERB" lemma="φημί">φησὶν</w>
+          </s>
+          <s xml:id="grc-44" corresp="republic_tei.xml#rep-44" cert="low">
+            <w xml:id="grc-44.1" type="CCONJ" lemma="ἤ" corresp="republic_tei.xml#rep-44.1">ἢ</w>
+            <w xml:id="grc-44.2" type="VERB" lemma="λυσιτελέω" corresp="republic_tei.xml#rep-44.2 republic_tei.xml#rep-44.3 republic_tei.xml#rep-44.4 republic_tei.xml#rep-44.5">λυσιτελεῖν</w>
+            <w xml:id="grc-44.3" type="PRON" lemma="αὐτός" corresp="republic_tei.xml#rep-44.6 republic_tei.xml#rep-44.7">αὐτῷ</w>
+            <w xml:id="grc-44.4" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-44.16">τὸ</w>
+            <w xml:id="grc-44.5" type="ADJ" lemma="παντοδαπός" corresp="republic_tei.xml#rep-44.17 republic_tei.xml#rep-44.18">παντοδαπὸν</w>
+            <w xml:id="grc-44.6" type="NOUN" lemma="θηρίον" corresp="republic_tei.xml#rep-44.20">θηρίον</w>
+            <w xml:id="grc-44.7" type="VERB" lemma="εὐωχέω">εὐωχοῦντι</w>
+            <w xml:id="grc-44.8" type="VERB" lemma="ποιέω">ποιεῖν</w>
+            <w xml:id="grc-44.9" type="ADJ" lemma="ἰσχυρός">ἰσχυρὸν</w>
+          </s>
+          <s xml:id="grc-45" corresp="republic_tei.xml#rep-45" cert="low">
+            <w xml:id="grc-45.1" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-45.1">καὶ</w>
+            <w xml:id="grc-45.2" type="DET" lemma="ὁ">τὸν</w>
+            <w xml:id="grc-45.3" type="NOUN" lemma="λέων">λέοντα</w>
+            <w xml:id="grc-45.4" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-45.5">καὶ</w>
+            <w xml:id="grc-45.5" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-45.6">τὰ</w>
+            <w xml:id="grc-45.6" type="ADP" lemma="περί">περὶ</w>
+            <w xml:id="grc-45.7" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-45.9">τὸν</w>
+            <w xml:id="grc-45.8" type="NOUN" lemma="λέων" corresp="republic_tei.xml#rep-45.10">λέοντα</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-46" corresp="republic_tei.xml#rep-46" cert="low">
+            <w xml:id="grc-46.1" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-46.1">τὸν</w>
+            <w xml:id="grc-46.2" type="PART" lemma="δέ" corresp="republic_tei.xml#rep-46.3">δὲ</w>
+            <w xml:id="grc-46.3" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-46.2">ἄνθρωπον</w>
+            <w xml:id="grc-46.4" type="VERB" lemma="λιμοκτονέω">λιμοκτονεῖν</w>
+          </s>
+          <s xml:id="grc-47" corresp="republic_tei.xml#rep-47" cert="low">
+            <w xml:id="grc-47.1" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-47.1">καὶ</w>
+            <w xml:id="grc-47.2" type="VERB" lemma="ποιέω" corresp="republic_tei.xml#rep-47.5 republic_tei.xml#rep-47.6 republic_tei.xml#rep-47.7">ποιεῖν</w>
+            <w xml:id="grc-47.3" type="ADJ" lemma="ἀσθενής" corresp="republic_tei.xml#rep-47.10 republic_tei.xml#rep-47.11 republic_tei.xml#rep-46.7">ἀσθενῆ</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-48" corresp="republic_tei.xml#rep-48" cert="low">
+            <w xml:id="grc-48.1" type="SCONJ" lemma="ὥστε" corresp="republic_tei.xml#rep-48.1">ὥστε</w>
+            <w xml:id="grc-48.2" type="VERB" lemma="ἕλκω" corresp="republic_tei.xml#rep-48.2 republic_tei.xml#rep-48.3 republic_tei.xml#rep-48.4 republic_tei.xml#rep-48.5 republic_tei.xml#rep-48.6">ἕλκεσθαι</w>
+            <w xml:id="grc-48.3" type="ADV" lemma="ὅπῃ" corresp="republic_tei.xml#rep-48.7 republic_tei.xml#rep-48.8 republic_tei.xml#rep-48.9">ὅπῃ</w>
+            <w xml:id="grc-48.4" type="PART" lemma="ἄν">ἂν</w>
+            <w xml:id="grc-48.5" type="PRON" lemma="ἐκεῖνος">ἐκείνων</w>
+            <w xml:id="grc-48.6" type="PRON" lemma="ὁπότερος">ὁπότερον</w>
+            <w xml:id="grc-48.7" type="VERB" lemma="ἄγω">ἄγῃ</w><pc>,</pc>
+            <w xml:id="grc-48.8" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-48.18">καὶ</w>
+            <w xml:id="grc-48.9" type="PRON" lemma="μηδείς">μηδὲν</w>
+            <w xml:id="grc-48.10" type="PRON" lemma="ἕτερος">ἕτερον</w>
+            <w xml:id="grc-48.11" type="PRON" lemma="ἕτερος">ἑτέρῳ</w>
+            <w xml:id="grc-48.12" type="VERB" lemma="συνεθίζω">συνεθίζειν</w>
+            <w xml:id="grc-48.13" type="CCONJ" lemma="μηδέ" corresp="republic_tei.xml#rep-48.34 republic_tei.xml#rep-48.35">μηδὲ</w>
+            <w xml:id="grc-48.14" type="ADJ" lemma="φίλος" corresp="republic_tei.xml#rep-48.34 republic_tei.xml#rep-48.35">φίλον</w>
+            <w xml:id="grc-48.15" type="VERB" lemma="ποιέω" corresp="republic_tei.xml#rep-48.27 republic_tei.xml#rep-48.28 republic_tei.xml#rep-48.29 republic_tei.xml#rep-48.30">ποιεῖν</w><pc>,</pc>
+            <w xml:id="grc-48.16" type="CCONJ" lemma="ἀλλά" corresp="republic_tei.xml#rep-48.26">ἀλλ᾽</w>
+            <w xml:id="grc-48.17" type="VERB" lemma="ἐάω">ἐᾶν</w>
+            <w xml:id="grc-48.18" type="PRON" lemma="αὐτός">αὐτὰ</w>
+            <w xml:id="grc-48.19" type="ADP" lemma="ἐν" corresp="republic_tei.xml#rep-49.4 republic_tei.xml#rep-49.5">ἐν</w>
+            <w xml:id="grc-48.20" type="PRON" lemma="ἑαυτοῦ" corresp="republic_tei.xml#rep-49.6">αὑτοῖς</w>
+            <w xml:id="grc-48.21" type="VERB" lemma="δάκνω">δάκνεσθαί</w>
+            <w xml:id="grc-48.22" type="CCONJ" lemma="τε">τε</w>
+            <w xml:id="grc-48.23" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-48.38">καὶ</w>
+            <w xml:id="grc-48.24" type="VERB" lemma="μάχομαι" corresp="republic_tei.xml#rep-48.39 republic_tei.xml#rep-48.40 republic_tei.xml#rep-48.41">μαχόμενα</w>
+            <w xml:id="grc-48.25" type="VERB" lemma="ἐσθίω" corresp="republic_tei.xml#rep-48.42 republic_tei.xml#rep-48.43 republic_tei.xml#rep-48.44">ἐσθίειν</w>
+          </s>
+          <s xml:id="grc-49" corresp="republic_tei.xml#rep-49" cert="low">
+            <w xml:id="grc-49.1" type="PRON" lemma="ἀλλήλων" corresp="republic_tei.xml#rep-49.1 republic_tei.xml#rep-49.2 republic_tei.xml#rep-49.3">ἄλληλα</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-50" corresp="republic_tei.xml#rep-50" cert="low">
+            <w xml:id="grc-50.1" type="ADV" lemma="παντάπασι" corresp="republic_tei.xml#rep-50.3 republic_tei.xml#rep-50.4">παντάπασι</w>
+            <w xml:id="grc-50.2" type="PART" lemma="γάρ" corresp="republic_tei.xml#rep-50.2">γάρ</w><pc>,</pc>
+            <w xml:id="grc-50.3" type="VERB" lemma="φημί">ἔφη</w><pc>,</pc>
+            <w xml:id="grc-50.4" type="PRON" lemma="οὗτος" corresp="republic_tei.xml#rep-50.1">ταῦτ᾽</w>
+            <w xml:id="grc-50.5" type="PART" lemma="ἄν">ἂν</w>
+            <w xml:id="grc-50.6" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-50.5 republic_tei.xml#rep-50.6 republic_tei.xml#rep-50.7">λέγοι</w>
+            <w xml:id="grc-50.7" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-50.9 republic_tei.xml#rep-50.10">ὁ</w>
+            <w xml:id="grc-50.8" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-50.15">τὸ</w>
+            <w xml:id="grc-50.9" type="VERB" lemma="ἀδικέω" corresp="republic_tei.xml#rep-50.16 republic_tei.xml#rep-50.17 republic_tei.xml#rep-50.18">ἀδικεῖν</w>
+            <w xml:id="grc-50.10" type="VERB" lemma="ἐπαινέω" corresp="republic_tei.xml#rep-50.11 republic_tei.xml#rep-50.12 republic_tei.xml#rep-50.13">ἐπαινῶν</w><pc>.</pc>
+          </s>
+          <s xml:id="grc-51" corresp="republic_tei.xml#rep-51" cert="low">
+            <w xml:id="grc-51.1" type="ADV" lemma="οὐκοῦν" corresp="republic_tei.xml#rep-51.1">οὐκοῦν</w>
+            <w xml:id="grc-51.2" type="ADV" lemma="αὖ" corresp="republic_tei.xml#rep-51.2">αὖ</w>
+            <w xml:id="grc-51.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-51.3">ὁ</w>
+            <w xml:id="grc-51.4" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-51.9">τὰ</w>
+            <w xml:id="grc-51.5" type="ADJ" lemma="δίκαιος" corresp="republic_tei.xml#rep-51.10">δίκαια</w>
+            <w xml:id="grc-51.6" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-51.4 republic_tei.xml#rep-51.5">λέγων</w>
+            <w xml:id="grc-51.7" type="VERB" lemma="λυσιτελέω" corresp="republic_tei.xml#rep-51.11 republic_tei.xml#rep-51.12 republic_tei.xml#rep-51.13">λυσιτελεῖν</w>
+          </s>
+          <s xml:id="grc-52" corresp="republic_tei.xml#rep-52" cert="low">
+            <w xml:id="grc-52.1" type="VERB" lemma="φημί">φαίη</w>
+            <w xml:id="grc-52.2" type="PART" lemma="ἄν">ἂν</w>
+            <w xml:id="grc-52.3" type="VERB" lemma="δεῖ">δεῖν</w>
+            <w xml:id="grc-52.4" type="PRON" lemma="οὗτος" corresp="republic_tei.xml#rep-52.4 republic_tei.xml#rep-52.5">ταῦτα</w>
+            <w xml:id="grc-52.5" type="VERB" lemma="πράσσω" corresp="republic_tei.xml#rep-52.2 republic_tei.xml#rep-52.3">πράττειν</w>
+            <w xml:id="grc-52.6" type="CCONJ" lemma="καί" corresp="republic_tei.xml#rep-52.6">καὶ</w>
+            <w xml:id="grc-52.7" type="PRON" lemma="οὗτος" corresp="republic_tei.xml#rep-52.9 republic_tei.xml#rep-52.10">ταῦτα</w>
+            <w xml:id="grc-52.8" type="VERB" lemma="λέγω" corresp="republic_tei.xml#rep-52.7 republic_tei.xml#rep-52.8">λέγειν</w><pc>,</pc>
+            <w xml:id="grc-52.9" type="ADV" lemma="ὅθεν">ὅθεν</w>
+            <w xml:id="grc-52.10" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-52.14">τοῦ</w>
+            <w xml:id="grc-52.11" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-52.15">ἀνθρώπου</w>
+            <w xml:id="grc-52.12" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-52.11 republic_tei.xml#rep-52.12">ὁ</w>
+            <w xml:id="grc-52.13" type="ADV" lemma="ἐντός" corresp="republic_tei.xml#rep-52.11 republic_tei.xml#rep-52.12">ἐντὸς</w>
+            <w xml:id="grc-52.14" type="NOUN" lemma="ἄνθρωπος" corresp="republic_tei.xml#rep-52.11 republic_tei.xml#rep-52.12">ἄνθρωπος</w>
+            <w xml:id="grc-52.15" type="AUX" lemma="εἰμί">ἔσται</w>
+            <w xml:id="grc-52.16" type="ADJ" lemma="ἐγκρατής" corresp="republic_tei.xml#rep-52.16 republic_tei.xml#rep-52.17 republic_tei.xml#rep-52.18 republic_tei.xml#rep-52.19 republic_tei.xml#rep-52.20">ἐγκρατέστατος</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-53" corresp="republic_tei.xml#rep-53" cert="low">
+            <w xml:id="grc-53.1" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-53.2" type="DET" lemma="ὁ">τοῦ</w>
+            <w xml:id="grc-53.3" type="ADJ" lemma="πολυκέφαλος">πολυκεφάλου</w>
+            <w xml:id="grc-53.4" type="NOUN" lemma="θρέμμα">θρέμματος</w>
+            <w xml:id="grc-53.5" type="VERB" lemma="ἐπιμελέομαι" corresp="republic_tei.xml#rep-53.5 republic_tei.xml#rep-53.6 republic_tei.xml#rep-53.7 republic_tei.xml#rep-53.8 republic_tei.xml#rep-53.9 republic_tei.xml#rep-53.10 republic_tei.xml#rep-53.11">ἐπιμελήσεται</w>
+          </s>
+          <s xml:id="grc-54" corresp="republic_tei.xml#rep-54" cert="low">
+            <w xml:id="grc-54.1" type="ADV" lemma="ὥσπερ" corresp="republic_tei.xml#rep-54.1 republic_tei.xml#rep-54.2 republic_tei.xml#rep-54.3">ὥσπερ</w>
+            <w xml:id="grc-54.2" type="NOUN" lemma="γεωργός" corresp="republic_tei.xml#rep-54.8">γεωργός</w><pc>,</pc>
+            <w xml:id="grc-54.3" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-54.14">τὰ</w>
+            <w xml:id="grc-54.4" type="PART" lemma="μέν">μὲν</w>
+            <w xml:id="grc-54.5" type="ADJ" lemma="ἥμερος" corresp="republic_tei.xml#rep-54.16 republic_tei.xml#rep-54.17">ἥμερα</w>
+            <w xml:id="grc-54.6" type="VERB" lemma="τρέφω" corresp="republic_tei.xml#rep-54.9 republic_tei.xml#rep-54.10 republic_tei.xml#rep-54.11 republic_tei.xml#rep-54.12">τρέφων</w>
+            <w xml:id="grc-54.7" type="CCONJ" lemma="καί">καὶ</w>
+            <w xml:id="grc-54.8" type="VERB" lemma="τιθασεύω">τιθασεύων</w><pc>,</pc>
+          </s>
+          <s xml:id="grc-55" corresp="republic_tei.xml#rep-55" cert="low">
+            <w xml:id="grc-55.1" type="DET" lemma="ὁ" corresp="republic_tei.xml#rep-55.3">τὰ</w>
+            <w xml:id="grc-55.2" type="PART" lemma="δέ" corresp="republic_tei.xml#rep-55.1">δὲ</w>
+            <w xml:id="grc-55.3" type="ADJ" lemma="ἄγριος" corresp="republic_tei.xml#rep-55.4 republic_tei.xml#rep-55.5 republic_tei.xml#rep-55.6">ἄγρια</w>
+            <w xml:id="grc-55.4" type="VERB" lemma="ἀποκωλύω" corresp="republic_tei.xml#rep-55.7 republic_tei.xml#rep-55.8">ἀποκωλύων</w>
+            <w xml:id="grc-55.5" type="VERB" lemma="φύω" corresp="republic_tei.xml#rep-55.11 republic_tei.xml#rep-55.12 republic_tei.xml#rep-55.13 republic_tei.xml#rep-55.14">φύεσθαι</w><pc>,</pc>
+          </s>
         </ab>
       </div>
       <div type="translation" xml:lang="ja">
         <ab>
-          <seg corresp="#grc-1">議論がここまで来たのだから、</seg>
-          <seg corresp="#grc-2">最初に語られたことを改めて取り上げよう。</seg>
-          <seg corresp="#grc-3">たしか、こう言われていたはずだ——</seg>
-          <seg corresp="#grc-4">完全に不正でありながら正しいと思われている者にこそ、不正は利益になる、という主張だ。</seg>
-          <seg corresp="#grc-6">——あるいは、そう言われたのではなかったか。</seg>
-          <seg corresp="#grc-7">「いかにも、そのとおり」。</seg>
-          <seg corresp="#grc-8">「では今こそ」、と私は言った、</seg>
-          <seg corresp="#grc-9">彼と論じ合おう、われわれは(すでに)合意したのだから——</seg>
-          <seg corresp="#grc-10">不正をなすことと、</seg>
-          <seg corresp="#grc-11">正しいことをなすことが、</seg>
-          <seg corresp="#grc-12">それぞれが持つその力を。</seg>
-          <seg corresp="#grc-13">では言葉によって魂の像をかたどり、</seg>
-          <seg corresp="#grc-14">かのことを語った者が、自分が何を語っていたかを知るために。</seg>
-          <seg corresp="#grc-16">また、古来生じたと語り伝えられる本性のうち——</seg>
-          <seg corresp="#grc-17">すなわちキマイラ・スキュラ・ケルベロス、そして他にも多くのものが語り伝えられている——</seg>
-          <seg corresp="#grc-18">それらが一つの形へと合わさるような像を。</seg>
-          <seg corresp="#grc-19">そこでまず、多彩で多頭の獣の形を一つかたどれ。</seg>
-          <seg corresp="#grc-21">そこでまず、多彩で多頭の獣の形を一つかたどれ。</seg>
-          <seg corresp="#grc-22">飼い慣らされた獣と野生の獣の頭を周囲にめぐらせ、</seg>
-          <seg corresp="#grc-23">それらすべてを自らのうちから変化させ生み出しうる獣を。</seg>
-          <seg corresp="#grc-26">次にもう一つ、獅子の形を、そしてもう一つ、人間の形をかたどれ。</seg>
-          <seg corresp="#grc-32">第一のものを遥かに最大とし、第二のものを二番目の大きさとせよ。</seg>
-          <seg corresp="#grc-34">そこで、三つあるそれらを一つに結び合わせ、互いに癒合させよ。</seg>
-          <seg corresp="#grc-36">そしてそれらの外側に、人間という一つのものの像を塗り重ねよ。</seg>
-          <seg corresp="#grc-37">内側を見ることのできない者、外側の覆いだけを見る者には、</seg>
-          <seg corresp="#grc-39">一つの生き物、すなわち人間に見えるように。</seg>
-          <seg corresp="#grc-41">では、この人間にとって不正を行なうことが益になると言う者に向かって言おう、</seg>
-          <seg corresp="#grc-42">正義を行なうことは益にならない、と説く者に対して。</seg>
-          <seg corresp="#grc-53">ちょうど農夫が、飼い慣らされたものを養い馴らし、</seg>
-          <seg corresp="#grc-55">野生のものが生え育つのを妨げるように。</seg>
+          <seg corresp="#grc-1">「さて、それでは」と私は言った。「議論がここまで来たのだから、</seg>
+          <seg corresp="#grc-2">最初に言われたこと、そのためにわれわれがここまで来たことを、もう一度取り上げよう。</seg>
+          <seg corresp="#grc-3">たしか、こう言われていた——</seg>
+          <seg corresp="#grc-4">不正を行なうことが益になるのは、完全に不正でありながら</seg>
+          <seg corresp="#grc-5">正しいと思われている者にとってだ、と。</seg>
+          <seg corresp="#grc-6">それとも、そうは言われなかったか。」</seg>
+          <seg corresp="#grc-7">「たしかに、そう言われました。」</seg>
+          <seg corresp="#grc-8">「では今こそ」と私は言った。</seg>
+          <seg corresp="#grc-9">「その人と論じ合おう。</seg>
+          <seg corresp="#grc-10">なにしろ、不正を行なうことと</seg>
+          <seg corresp="#grc-11">正しいことを行なうことが、</seg>
+          <seg corresp="#grc-12">それぞれどのような力を持つかについて、われわれは合意したのだから。」</seg>
+          <seg corresp="#grc-13">「どのようにして」と彼は言った。「言葉で魂の像をかたどって、</seg>
+          <seg corresp="#grc-14">あのことを言っていた者が、自分がどのようなことを言っていたのかを知るように。」「どのような像ですか」と彼は言った。</seg>
+          <seg corresp="#grc-15">「そうした類いの像だ」と私は言った。「物語に語られる、いにしえに</seg>
+          <seg corresp="#grc-16">生まれた本性のようなもの——</seg>
+          <seg corresp="#grc-17">キマイラやスキュラやケルベロスの本性のように。そのほかにも数多く語られている、</seg>
+          <seg corresp="#grc-18">多くの姿が結び合わさって</seg>
+          <seg corresp="#grc-19">一つになったものが。」</seg>
+          <seg corresp="#grc-20">「たしかに語られています」と彼は言った。「では、かたどってみたまえ、</seg>
+          <seg corresp="#grc-21">まず一つには、</seg>
+          <seg corresp="#grc-22">多彩で多頭の獣の姿を——</seg>
+          <seg corresp="#grc-23">馴れた獣と野の獣の頭をぐるりと持ち、</seg>
+          <seg corresp="#grc-24">姿を変えることも、</seg>
+          <seg corresp="#grc-25">それらすべてを自分のうちから生やすこともできる獣の姿を。」</seg>
+          <seg corresp="#grc-26">「腕の立つ造形家の仕事ですね」と彼は言った。</seg>
+          <seg corresp="#grc-27">「それでも、かたどりやすさでは、蠟などよりも</seg>
+          <seg corresp="#grc-28">言葉のほうが上ですから、かたどられたことにしましょう。」</seg>
+          <seg corresp="#grc-29">「では次に、一つ、</seg>
+          <seg corresp="#grc-30">別の姿として獅子の姿を、もう一つ、人間の姿を。</seg>
+          <seg corresp="#grc-31">最初のものがずば抜けて大きく、</seg>
+          <seg corresp="#grc-32">二番目のものは二番目に大きいとせよ。」</seg>
+          <seg corresp="#grc-33">「それはもっとたやすいことです」と彼は言った。「もうかたどりました。」</seg>
+          <seg corresp="#grc-34">「では、それらを一つに結び合わせよ、</seg>
+          <seg corresp="#grc-35">三つあるものを、</seg>
+          <seg corresp="#grc-36">互いにどこかで癒着しているように。」「結び合わせました」と彼は言った。「では、それらの外側に、一つのものの像、すなわち人間の像を塗り重ねよ、</seg>
+          <seg corresp="#grc-37">内側を見ることができず、</seg>
+          <seg corresp="#grc-38">外側の覆いだけを見る者には、</seg>
+          <seg corresp="#grc-39">一つの生き物——</seg>
+          <seg corresp="#grc-40">人間——に見えるように。」「塗り重ねました」と彼は言った。</seg>
+          <seg corresp="#grc-41">「では、こう言う者に言おう——この人間には不正を行なうことが益になり、</seg>
+          <seg corresp="#grc-42">正しいことを行なうのは得にならないと言う者に、</seg>
+          <seg corresp="#grc-43">その人が言っているのは、ほかでもない、</seg>
+          <seg corresp="#grc-44">多種多様な獣をもてなして強くすることがその人の益になる、ということであり、</seg>
+          <seg corresp="#grc-45">獅子と、獅子にまつわるものについても同じであり、</seg>
+          <seg corresp="#grc-46">人間のほうは飢えさせて</seg>
+          <seg corresp="#grc-47">弱くし、</seg>
+          <seg corresp="#grc-48">その結果、人間はあの二つのどちらかが導くところへ引きずられ、そのどちらをも互いに慣れ親しませず、仲よくもさせずに、自分たちのあいだで嚙み合い、争って</seg>
+          <seg corresp="#grc-49">互いを食い合うにまかせておくことなのだ、と。」</seg>
+          <seg corresp="#grc-50">「まったくのところ」と彼は言った。「不正を称える者が言っているのは、そういうことでしょう。」</seg>
+          <seg corresp="#grc-51">「では逆に、正しいことが益になると言う者は、</seg>
+          <seg corresp="#grc-52">こう言うだろう——そうしたことを行ない、そうしたことを語るべきであり、それによって人間の内なる人間が人間全体をこのうえなく制するようになり、</seg>
+          <seg corresp="#grc-53">多頭の生き物の世話をするようになるのだ、</seg>
+          <seg corresp="#grc-54">ちょうど農夫が、馴れたものは養って手なずけ、</seg>
+          <seg corresp="#grc-55">野のものは生え育たないよう妨げるように、</seg>
         </ab>
       </div>
       <div type="translation" xml:lang="en">
         <ab>
-          <seg corresp="#grc-1">Since we have come to this point in the argument,</seg>
-          <seg corresp="#grc-2">let us take up again the things first said.</seg>
-          <seg corresp="#grc-3">There was, I believe, something said—</seg>
-          <seg corresp="#grc-4">—that injustice profits the one who is perfectly unjust yet reputed to be just.</seg>
-          <seg corresp="#grc-6">—or was it not put in this way?</seg>
-          <seg corresp="#grc-7">“Just so, then.”</seg>
+          <seg corresp="#grc-1">“Well then,” I said, “since we have come to this point in the argument,</seg>
+          <seg corresp="#grc-2">let us take up again what was said at the start, the thing on account of which we have come this far.</seg>
+          <seg corresp="#grc-3">It was said, I think,</seg>
+          <seg corresp="#grc-4">that doing injustice profits one who is completely unjust</seg>
+          <seg corresp="#grc-5">but is reputed to be just.</seg>
+          <seg corresp="#grc-6">Or was it not put this way?”</seg>
+          <seg corresp="#grc-7">“It was, indeed.”</seg>
           <seg corresp="#grc-8">“Now then,” I said,</seg>
-          <seg corresp="#grc-9">let us reason with him, since we have agreed—</seg>
-          <seg corresp="#grc-10">both the doing of injustice</seg>
-          <seg corresp="#grc-11">and the doing of just things,</seg>
-          <seg corresp="#grc-12">what power each of them has.</seg>
-          <seg corresp="#grc-13">Having molded, then, in words an image of the soul,</seg>
-          <seg corresp="#grc-14">so that he who said those things may see what sort of thing he was saying.</seg>
-          <seg corresp="#grc-16">and such ancient natures as are storied to have come into being—</seg>
-          <seg corresp="#grc-17">namely the Chimaera, Scylla, and Cerberus, and various others, too, are spoken of—</seg>
-          <seg corresp="#grc-18">to come together into a single form.</seg>
-          <seg corresp="#grc-19">Mold, then, a single form of a manifold, many-headed beast,</seg>
-          <seg corresp="#grc-21">Mold, then, a single form of a manifold, many-headed beast,</seg>
-          <seg corresp="#grc-22">having heads of tame and of wild beasts all around,</seg>
-          <seg corresp="#grc-23">and able to change and to grow all of these out of itself.</seg>
-          <seg corresp="#grc-26">Then another single form, of a lion, and one of a man;</seg>
-          <seg corresp="#grc-32">but let the first be by far the largest, and the second, second.</seg>
-          <seg corresp="#grc-34">Now join them—being three—into one, so that they have somehow grown together with one another.</seg>
-          <seg corresp="#grc-36">Then mold around them, on the outside, the image of one—that of the man—</seg>
-          <seg corresp="#grc-37">so that, to one unable to see what is within but seeing only the outer shell,</seg>
-          <seg corresp="#grc-39">it appears as a single creature, a man.</seg>
-          <seg corresp="#grc-41">Let us say, then, to him who claims that it profits this man to do injustice,</seg>
-          <seg corresp="#grc-42">and that to act justly does not benefit him.</seg>
-          <seg corresp="#grc-53">just as a farmer nurtures and tames the cultivated growths,</seg>
-          <seg corresp="#grc-55">but prevents the wild ones from growing.</seg>
+          <seg corresp="#grc-9">“let us reason with him,</seg>
+          <seg corresp="#grc-10">since we have agreed about doing injustice</seg>
+          <seg corresp="#grc-11">and doing what is just,</seg>
+          <seg corresp="#grc-12">what power each of them has.”</seg>
+          <seg corresp="#grc-13">“How?” he said. “By molding an image of the soul in words,</seg>
+          <seg corresp="#grc-14">so that the one who said those things may know what sort of things he was saying.” “What sort of image?” he said.</seg>
+          <seg corresp="#grc-15">“One of the sort,” I said, “that are told of in stories, the ancient</seg>
+          <seg corresp="#grc-16">natures that came into being,</seg>
+          <seg corresp="#grc-17">that of the Chimaera, of Scylla and of Cerberus; and many others are told of,</seg>
+          <seg corresp="#grc-18">many forms grown together</seg>
+          <seg corresp="#grc-19">into one.”</seg>
+          <seg corresp="#grc-20">“So they are,” he said. “Mold, then,</seg>
+          <seg corresp="#grc-21">one form</seg>
+          <seg corresp="#grc-22">of a manifold, many-headed beast,</seg>
+          <seg corresp="#grc-23">with heads of tame and wild beasts all around it,</seg>
+          <seg corresp="#grc-24">and able to change</seg>
+          <seg corresp="#grc-25">and grow all these out of itself.”</seg>
+          <seg corresp="#grc-26">“That is work for a clever modeller,” he said.</seg>
+          <seg corresp="#grc-27">“All the same, since speech is more easily molded than wax</seg>
+          <seg corresp="#grc-28">and the like, let it be molded.”</seg>
+          <seg corresp="#grc-29">“Then one</seg>
+          <seg corresp="#grc-30">more form, of a lion, and one of a man;</seg>
+          <seg corresp="#grc-31">let the first be by far the largest,</seg>
+          <seg corresp="#grc-32">and the second second.”</seg>
+          <seg corresp="#grc-33">“That is easier,” he said, “and it is molded.”</seg>
+          <seg corresp="#grc-34">“Then join them into one,</seg>
+          <seg corresp="#grc-35">three as they are,</seg>
+          <seg corresp="#grc-36">so that they somehow grow together with one another.” “They are joined,” he said. “Then mold around them, on the outside, the image of one, that of the man,</seg>
+          <seg corresp="#grc-37">so that to one who cannot see what is inside</seg>
+          <seg corresp="#grc-38">but sees only the outer shell,</seg>
+          <seg corresp="#grc-39">it appears a single creature,</seg>
+          <seg corresp="#grc-40">a man.” “It is molded around,” he said.</seg>
+          <seg corresp="#grc-41">“Let us say, then, to the one who says that it profits this man to do injustice</seg>
+          <seg corresp="#grc-42">and that doing what is just does not benefit him,</seg>
+          <seg corresp="#grc-43">that he is saying nothing other than</seg>
+          <seg corresp="#grc-44">that it profits him to feast the manifold beast and make it strong,</seg>
+          <seg corresp="#grc-45">and the lion and what belongs to the lion,</seg>
+          <seg corresp="#grc-46">but to starve the man</seg>
+          <seg corresp="#grc-47">and make him weak,</seg>
+          <seg corresp="#grc-48">so that he is dragged wherever either of the others leads, and not to accustom them to each other or make them friends, but to let them bite and fight and devour</seg>
+          <seg corresp="#grc-49">one another.”</seg>
+          <seg corresp="#grc-50">“Absolutely,” he said, “that is what the one who praises injustice would say.”</seg>
+          <seg corresp="#grc-51">“Then, again, the one who says that just things profit</seg>
+          <seg corresp="#grc-52">would say that one should do and say the things by which the man within will have the fullest mastery of the man</seg>
+          <seg corresp="#grc-53">and will take care of the many-headed creature</seg>
+          <seg corresp="#grc-54">like a farmer, nurturing and taming the tame ones</seg>
+          <seg corresp="#grc-55">and preventing the wild ones from growing,</seg>
         </ab>
       </div>
     </body>

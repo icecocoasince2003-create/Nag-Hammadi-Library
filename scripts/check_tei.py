@@ -15,7 +15,10 @@ TEI のスキーマ（tei_all.rng）は「要素や属性の並びが正しい�
        - 同じ <s> に、同じ言語の訳が 2 つ無いか
   4. <w> の @ana が、文脈上の語釈（<interp>）か、辞書（lexicon.xml）の項目を指しているか
   5. 使われていない語釈（どの <w> からも指されていない <interp>）
-  6. ギリシア語層（republic_greek.xml）の @corresp が、本文 republic_tei.xml の <s> を指しているか
+  6. ギリシア語層（republic_greek.xml）
+       - <s> の @corresp が、本文 republic_tei.xml の <s> を指しているか
+       - 語（<w>）に xml:id（その <s> の番号から始まる grc-N.M）・@type（品詞。Universal Dependencies の UPOS）・@lemma があるか
+       - 語の @corresp（対応するコプト語の語）が、本文 republic_tei.xml の <w> を指しているか
   7. TEI の Schematron 規則のうち、このコーパスに関係するもの
        （@subtype には @type が要る、<ab> や <p> を入れ子にしない、@target を持つ <relatedItem> は空、など。
          xmllint は Schematron を実行しないので、ここで同じ内容を調べます）
@@ -53,6 +56,7 @@ XLANG = "{http://www.w3.org/XML/1998/namespace}lang"
 OLD_ELEMENTS = {"phy": "<phr>", "pd": "<pb>", "grc": "<s> の本文", "ja": '<div type="translation" xml:lang="ja">', "en": '<div type="translation" xml:lang="en">'}
 OLD_ATTRS = {"transJa", "transEn", "transFr", "transGrc"}
 CERT = {"high", "medium", "low", "unknown"}
+UPOS = set("ADJ ADP ADV AUX CCONJ DET INTJ NOUN NUM PART PRON PROPN PUNCT SCONJ SYM VERB X".split())   # 6. ギリシア語の @type（品詞）
 P_INSIDE_OK = {"exemplum", "item", "note", "q", "quote", "remarks", "said", "sp", "stage", "cell", "figure"}
 
 
@@ -205,6 +209,23 @@ def check(path):
                 out.append("ギリシア語の <s> の @corresp が指すファイルを読めません: %s" % c)
             elif other.get(frag) != "s":
                 out.append("ギリシア語の <s> の @corresp の指す <s> がありません: %s" % c)
+            for w in s.iter(T + "w"):
+                wid, form = w.get(XID) or "", "".join(w.itertext()).strip()
+                if not wid.startswith((s.get(XID) or "?") + "."):
+                    out.append("ギリシア語の語の xml:id は、その <s> の番号から始めます（%s.M）: %s %s" % (s.get(XID), wid or "（xml:id なし）", form))
+                if w.get("type") not in UPOS:
+                    out.append("ギリシア語の語の @type（品詞）が UPOS ではありません: %s %s（%s）" % (wid, form, w.get("type") or "なし"))
+                if not w.get("lemma"):
+                    out.append("ギリシア語の語に @lemma がありません: %s %s" % (wid, form))
+                for p in (w.get("corresp") or "").split():
+                    doc, _, frag = p.partition("#")
+                    other = ids_of(os.path.join(here, doc)) if doc and frag else None
+                    if not doc or not frag:
+                        out.append('ギリシア語の語の @corresp は "republic_tei.xml#rep-N.M" の形で書きます: %s %s' % (wid, p))
+                    elif other is None:
+                        out.append("ギリシア語の語の @corresp が指すファイルを読めません: %s %s" % (wid, p))
+                    elif other.get(frag) != "w":
+                        out.append("ギリシア語の語の @corresp の指すコプト語の語（<w>）がありません: %s %s → %s" % (wid, form, p))
 
     # 8. 並行箇所
     for g in root.iter(T + "linkGrp"):

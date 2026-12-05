@@ -12,7 +12,8 @@ scripts/check_tei.py（ポインタの切れ・以前の書き方・スキーマ
   参考    仕様の移行の目安（Coptic SCRIPTORIUM と違うサイトの品詞コード、機能語のレンマの書き方など）
 
 調べること:
-  1. <w type>（品詞コード）: サイトの品詞表にも Coptic SCRIPTORIUM にも無いコード（要修正）、サイトにだけあるコード（参考）
+  1. <w type>（品詞コード）: サイトの品詞表にも Coptic SCRIPTORIUM にも無いコード（要修正）、サイトにだけあるコード（参考）。
+     ギリシア語の本文（ルートの xml:lang が grc。いまは republic_greek.xml）では、UD の UPOS か（要修正）
   2. <w xml:lang>: 言語名（Greek など）ではなく BCP 47 の符号か。借用語は grc
   3. <gap>: reason・quantity・extent・unit（EpiDoc 9.8）
   4. <supplied>: reason の値
@@ -58,6 +59,8 @@ SITE_ONLY = OrderedDict([
     ("PFX", "名詞の <w> の中の <m> にする（提案）"), ("INTERJ", "PTC にする（提案）"), ("X", "仮の値（品詞を決められない語）"),
 ])
 TYPOS = {"CFOS": "CFOC", "PERP": "PREP"}
+# ギリシア語の本文（republic_greek.xml）の品詞: UD の UPOS
+UPOS = set("ADJ ADP ADV AUX CCONJ DET INTJ NOUN NUM PART PRON PROPN PUNCT SCONJ SYM VERB X".split())
 GAP_REASONS = {"lost", "illegible", "omitted"}
 SUPPLIED_REASONS = {"lost", "omitted", "undefined", "lost-in-source-file"}
 CERT = {"high", "medium", "low", "unknown"}
@@ -107,6 +110,7 @@ def check_text_file(path, root, rep, site_tags):
     rel = os.path.relpath(path, ROOT)
     parents = parent_map(root)
     ids = {e.get(XID) for e in root.iter() if e.get(XID)}
+    greek = root.get(XLANG) == "grc"   # ギリシア語の本文（品詞は UPOS）
 
     def seg_of(el):
         p = el
@@ -140,7 +144,10 @@ def check_text_file(path, root, rep, site_tags):
             pos = el.get("type")
             where = seg_of(el)
             form = "".join(el.itertext()).strip()
-            if pos is None:
+            if greek:
+                if pos not in UPOS:
+                    rep.add(ERROR, "ギリシア語の <w type>（品詞）が UD の UPOS でない", rel, where, "%s（%s）" % (pos, form))
+            elif pos is None:
                 pass
             elif "_" in pos and all(x in CS_TAGS for x in pos.split("_")):
                 rep.add(WARN, "融合した品詞コード（語を分けて付け直す）", rel, where, "%s（%s）" % (pos, form))
