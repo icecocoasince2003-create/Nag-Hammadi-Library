@@ -5,7 +5,8 @@
        〈対象〉の行の〈絞り込み〉で左から重なるドロワーとして開きます（×・〈結果を見る〉・外側・Esc で閉じる）。
      - 〈対象〉の行（〈検索〉と〈統計〉の両方）で、検索する範囲を選びます。既定は人の手で注釈した版だけ（エウグノストスと『国家』）。
        〈全文テキストも含める〉（?scope=all）で、ナグ・ハマディ写本の全文テキストも読み込んで加えます。進み具合と、
-       読み込めなかった文書の数もこの行に出します。左の〈文書〉一覧で証本ごとに選び直すこともできます。
+       読み込めなかった文書の数もこの行に出します。通信が途切れたとき（ネットワークの切り替わりなど）やサーバーの一時的な失敗は、
+       1・3・8秒おいて3回までやり直します（JS の withRetry。待っている間は、この行に「途切れた分をやり直しています」）。左の〈文書〉一覧で証本ごとに選び直すこともできます。
        旧URL（?doc=republic / ?doc=eugnostos）は、その文書だけを選択した状態で開きます。
      - 文書一覧は data/catalog.xml から生成します。<bibl type="document"> のうち <ref type="xml"> を持つものを読み込み、
        本文 XML 内の <text type="witness"> を証本として並べます（subtype="planned" は「準備中」として表示のみ）。
@@ -1176,6 +1177,7 @@ const I18N = {
   scAll:    {ja:"全文テキストも\u200b含める", en:"Add the full texts", fr:"Ajouter les textes intégraux"},
   scCount:  {ja:(d,n)=>d+" 文書 · "+n+" 語", en:(d,n)=>d+" text"+(d==="1"?"":"s")+" · "+n+" tokens", fr:(d,n)=>d+" texte"+(d==="1"?"":"s")+" · "+n+" occurrences"},
   scLoading:{ja:(a,n)=>"読み込み中… "+a+" / "+n+" 文書", en:(a,n)=>"loading… "+a+" of "+n+" texts", fr:(a,n)=>"chargement… "+a+" sur "+n+" textes"},
+  scRetry:  {ja:"途切れた分をやり直しています", en:"retrying interrupted downloads", fr:"reprise des téléchargements interrompus"},
   scCustom: {ja:(w,n)=>"選んだ範囲 <b>"+w+"</b> 証本 · <b>"+n+"</b> 語", en:(w,n)=>"Your selection: <b>"+w+"</b> witness"+(w==="1"?"":"es")+" · <b>"+n+"</b> tokens", fr:(w,n)=>"Votre sélection : <b>"+w+"</b> témoin"+(w==="1"?"":"s")+" · <b>"+n+"</b> occurrences"},
   scPos:    {ja:n=>"品詞 <b>"+n+"</b> 個を除外中", en:n=>"<b>"+n+"</b> part"+(n==="1"?"":"s")+" of speech left out", fr:n=>"<b>"+n+"</b> partie"+(n==="1"?"":"s")+" du discours exclue"+(n==="1"?"":"s")},
   scPosReset:{ja:"すべて戻す", en:"Show all", fr:"Tout rétablir"},
@@ -1396,7 +1398,7 @@ const ST = {
                        //  読み込んだ順に並ぶ（i はこの配列での番号）。表示の順はカタログの順＝witOrder()
   lazyQueue: Promise.resolve(),   // 未注釈の本文の読み込みと、それに続く選択の変更を、押した順に1つずつ処理する
   scopeAll: "",        // "pending": 〈全文テキストも含める〉（?scope=all）で、全文テキストを読み込んでいる間（URL は scope=all のまま）
-  progress: null,      // その読み込みの進み具合 {done, total}（終われば null）
+  progress: null,      // その読み込みの進み具合 {done, total, retry=やり直しを待っている数}（終われば null）
   toks: [],            // {w, s, g, form, lemma, pos, grc, msd, ana, gl, key}
   groups: new Map(),   // key(lemma\tpos) → {key, lemma, pos, toks:[], ents:[], amb, wgl:Map, grc, itypes:[], gsearch:[]}
   lex: new Map(),      // lemma → [entry]
@@ -1417,12 +1419,33 @@ const ST = {
 };
 
 /* ---------- 読み込み ---------- */
-async function fetchXML(url, cache = "no-store"){
-  const r = await fetch(url, {cache});
-  if(!r.ok) throw new Error(url + " → HTTP " + r.status);
-  const x = new DOMParser().parseFromString(await r.text(), "application/xml");
-  if(x.querySelector("parsererror")) throw new Error(url + " → XML not well-formed");
-  return x;
+/* 通信の一時的な失敗は、間をおいて3回までやり直す（1・3・8秒後）。やり直すのは、ネットワークの切り替わりや圏外で fetch が
+   TypeError になったとき（本文の受信の途中で切れたときも）と、サーバーの 408・429・5xx。見つからない（404 など）・中身が
+   壊れているときは、すぐ失敗にする。alive()（省略可）が false になったら（〈対象〉で読み込みを取り消したとき）やり直さない。
+   wait()（省略可）はやり直しを待つ前に呼び、待ち終えたらその返り値（関数。null も可）を呼ぶ（〈対象〉の行の表示に使う） */
+const RETRY_MS = [1000, 3000, 8000];
+const transientErr = e => e instanceof TypeError || e.status === 408 || e.status === 429 || e.status >= 500;
+async function withRetry(job, {alive, wait} = {}){
+  for(let k = 0; ; k++){
+    try{ return await job(); }
+    catch(e){
+      if(!transientErr(e) || k >= RETRY_MS.length || (alive && !alive())) throw e;
+      const done = wait ? wait() : null;
+      await new Promise(r => setTimeout(r, RETRY_MS[k]));
+      if(done) done();
+      if(alive && !alive()) throw e;
+    }
+  }
+}
+const httpError = (url, r) => Object.assign(new Error(url + " → HTTP " + r.status), {status: r.status});
+function fetchXML(url, cache = "no-store", opt){
+  return withRetry(async () => {
+    const r = await fetch(url, {cache});
+    if(!r.ok) throw httpError(url, r);
+    const x = new DOMParser().parseFromString(await r.text(), "application/xml");
+    if(x.querySelector("parsererror")) throw new Error(url + " → XML not well-formed");
+    return x;
+  }, opt);
 }
 function parseCatalog(xml){
   T(xml, "bibl").filter(b => b.getAttribute("type") === "document").forEach(b => {
@@ -1562,11 +1585,19 @@ function lazyDocsInURL(){
   if(d) out.add(d);
   return [...out];
 }
-/* 取得（並行）。失敗した文書は state="error" にして先へ進む（ほかの文書や画面全体は止めない） */
-function fetchLazy(docs){
+/* 取得（並行）。失敗した文書は state="error" にして先へ進む（ほかの文書や画面全体は止めない）。
+   通信の一時的な失敗は fetchXML（withRetry）がやり直す。alive は〈全文テキストも含める〉の取り消し用（scopeAll） */
+function fetchLazy(docs, alive){
+  const wait = () => {                                        // やり直しを待つ間、〈対象〉の行に「途切れた分をやり直しています」
+    const P = ST.progress; if(!P) return null;
+    P.retry = (P.retry || 0) + 1; renderScopeBars();
+    return () => { P.retry--; if(P === ST.progress) renderScopeBars(); };
+  };
   return Promise.all(docs.map(d => {
     d.state = "loading";
-    return fetchXML(d.xml, "no-cache").then(x => { d.fetched = x; }, e => { d.state = "error"; console.warn("search: " + e.message); })
+    return fetchXML(d.xml, "no-cache", {alive, wait}).then(x => { d.fetched = x; }, e => {
+        d.state = alive && !alive() ? "idle" : "error";         // 取り消したときは、左の一覧に「読み込めませんでした」を出さない
+        console.warn("search: " + e.message); })
       .then(() => { if(ST.progress){ ST.progress.done++; renderScopeBars(); } });
   }));
 }
@@ -1582,14 +1613,15 @@ function takeLazy(docs){
   return taken > 0;
 }
 /* 未注釈の文書 docs を（必要なら読み込んでから）apply(読み込めた文書) で選択に反映する。
-   読み込み中に次の操作をしても、押した順に1つずつ処理する。選択を外すだけの操作も、順番を保つためにここを通す（docs=[]） */
-function useLazy(docs, apply){
+   読み込み中に次の操作をしても、押した順に1つずつ処理する。選択を外すだけの操作も、順番を保つためにここを通す（docs=[]）。
+   alive（省略可）が false を返すようになったら、失敗した取得をやり直さない（fetchLazy） */
+function useLazy(docs, apply, alive){
   docs.forEach(d => { if(d.state !== "loaded") d.state = "loading"; });
   renderSide();
   ST.lazyQueue = ST.lazyQueue.then(async () => {
     const need = docs.filter(d => d.state !== "loaded");
     if(need.length){
-      await fetchLazy(need);
+      await fetchLazy(need, alive);
       if(takeLazy(need)){ resetSequenceSearch(); dropWorker(); }     // 本文が増えたので、Worker は次の検索で作り直す
     }
     apply(docs.filter(d => d.state === "loaded"));
@@ -1621,7 +1653,7 @@ function scopeAll(){
     annDefault(); lazyOn(ds);
     ST.failed = docs.length - ds.length;
     ST.scopeAll = ""; ST.progress = null;
-  });
+  }, () => gen === scopeGen);                                 // 〈人の手で注釈した版〉に戻したら、やり直しを打ち切る
 }
 function scopeAnn(){
   const gen = ++scopeGen;
@@ -1660,7 +1692,8 @@ function scopeHTML(id){
   const opt = (k, on, lab, sub) => '<label><input type="radio" name="' + id + '-r" value="' + k + '" data-k="' + k + '"' + (on ? " checked" : "") +
     '><span>' + esc(lab) + '<small>' + esc(sub) + '</small></span></label>';
   const notes = [];
-  if(P) notes.push('<span>' + esc(t("scLoading", fmt(Math.min(P.done, P.total)), fmt(P.total))) + '</span><progress max="' + P.total +
+  if(P) notes.push('<span>' + esc(t("scLoading", fmt(Math.min(P.done, P.total)), fmt(P.total))) + (P.retry > 0 ? " · " + esc(t("scRetry")) : "") +
+    '</span><progress max="' + P.total +
     '" value="' + Math.min(P.done, P.total) + '"></progress>');
   else if(custom){ const sel = witOrder().filter(w => ST.sel.has(w.id) && w.ntok); notes.push('<span>' + t("scCustom", fmt(sel.length), fmt(ntok(sel))) + '</span>'); }
   if(ST.posOff.size) notes.push('<span>' + t("scPos", fmt(ST.posOff.size)) + '</span><button type="button" class="lnk" data-k="pos-reset">' + esc(t("scPosReset")) + '</button>');
@@ -2525,8 +2558,8 @@ const CMP_M = {
   pos: {lab: () => L3("品詞の割合", "Share of one part of speech", "Part d’une catégorie"), val: d => cmpPc((d.pos || {})[CMP.pos] || 0, d.typed), pct: true, ok: d => d.status !== "text"}
 };
 function loadCmp(){
-  if(!CMP.p) CMP.p = fetch("data/fulltext_stats.json", {cache: "no-cache"})
-    .then(r => r.ok ? r.json() : Promise.reject(new Error("data/fulltext_stats.json → HTTP " + r.status)))
+  if(!CMP.p) CMP.p = withRetry(() => fetch("data/fulltext_stats.json", {cache: "no-cache"})
+      .then(r => r.ok ? r.json() : Promise.reject(httpError("data/fulltext_stats.json", r))))
     .then(d => { CMP.data = d; }, e => { CMP.err = e.message || String(e); })
     .then(() => { const box = document.getElementById("cmpBox"); if(box) box.innerHTML = cmpHTML(); });
   return CMP.p;
