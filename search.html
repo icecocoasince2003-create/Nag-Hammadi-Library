@@ -1,8 +1,11 @@
 <!DOCTYPE html>
 <!-- コーパス検索・統計ページ（手作業管理）
      - 見出し下のタブで〈検索〉と〈統計〉を切り替えます（旧 stats.html をこのページに統合。統計は ?view=stats で直接開けます）。
-       左の〈文書〉〈品詞〉の絞り込みは、検索と統計の両方に共通です。
-     - 既定で注釈つきの全文書を横断します。左の〈文書〉一覧で証本ごとに絞り込めます。
+       左欄の〈文書〉〈品詞〉の絞り込みは、検索と統計の両方に共通です。幅 860px 以下では左欄を隠し、
+       〈対象〉の行の〈絞り込み〉で左から重なるドロワーとして開きます（×・〈結果を見る〉・外側・Esc で閉じる）。
+     - 〈対象〉の行（〈検索〉と〈統計〉の両方）で、検索する範囲を選びます。既定は人の手で注釈した版だけ（エウグノストスと『国家』）。
+       〈全文テキストも含める〉（?scope=all）で、ナグ・ハマディ写本の全文テキストも読み込んで加えます。進み具合と、
+       読み込めなかった文書の数もこの行に出します。左の〈文書〉一覧で証本ごとに選び直すこともできます。
        旧URL（?doc=republic / ?doc=eugnostos）は、その文書だけを選択した状態で開きます。
      - 文書一覧は data/catalog.xml から生成します。<bibl type="document"> のうち <ref type="xml"> を持つものを読み込み、
        本文 XML 内の <text type="witness"> を証本として並べます（subtype="planned" は「準備中」として表示のみ）。
@@ -16,6 +19,10 @@
        カタログの項目は scripts/sync_nhc_catalog.py が書き出します。
      - 〈検索〉の結果はレンマ単位（<w @lemma> + @type）で集計し、語義（data/lexicon.xml）・品詞・活用型・語形・頻度・文書別分布を表示します。
        行をクリックすると語義の詳細と用例（KWIC）を開き、用例から全文表示の該当箇所 (#seg-ID) へ移動できます。
+       一致が1語彙項目だけなら、その行を開いた状態で出します。〈レンマ別〉｜〈用例〉の切り替えで、一致したすべての語を
+       本文の順に1行ずつ（場所・前の文脈・語・後の文脈・レンマと品詞）並べた一覧にもできます（?list=hits。CSV も同じ形）。
+       検索語が空の間は、検索欄の下に検索方式ごとの例を出します（JS の EXAMPLES）。
+       品詞列・詳細式の結果も同じ1行1件の KWIC で、一致した形態素の下に品詞（とレンマ）を添えます。
      - 〈統計〉は、選択中の証本・品詞の範囲を TEI から直接集計します（検索語には依存しません）。
        セクションを増やすときは JS 内の SECTIONS 配列に1要素 push するだけで、目次と本体が自動生成されます。
      - チュートリアル（検索の使い方の説明）は、タブの右の〈チュートリアル〉で〈検索〉の右に開くパネル（#guidePanel）。× か Esc で閉じます。
@@ -23,8 +30,9 @@
        説明文は #viewGuide に静的な三言語の HTML で書きます。〈試す〉で例の式を〈検索〉で実行します。
        節（<section class="tut-sec" id="tut-…">）を足すと目次に自動で加わります。…?view=tutorial#tut-regex で、パネルを開いて節を出せます。
        例を足す・変えるときは、実際の本文で1件以上一致することを確かめてください（例の書き方は #guidePanel の前のコメント）。
-     - 操作案内（画面の要所を〈次へ〉で順に示す #tour）は、初めて開いたときに出します（このブラウザーで一度閉じたら、
-       localStorage "nhc-search-tour" に覚えて次からは出さない）。チュートリアルの〈画面の操作案内をもう一度見る〉でも出せます。
+     - 操作案内（画面の要所を〈次へ〉で順に示す #tour）は、初めて開いたときは誘い（#tourHint）だけを出し、押すと始めます
+       （誘いを × で閉じるか案内を終えると、localStorage "nhc-search-tour" に覚えて次からは出さない）。
+       チュートリアルの〈画面の操作案内をもう一度見る〉でも出せます。
        手順は JS の TOUR 配列。
      - 活用型: 辞書の <entry><gramGrp><iType> と、本文の <w @msd> を読み込みます（未付与の間は「—」）。
      - 同形異義語の参照はビュワーと同じ規則（@ana による固定 → レンマ＋品詞 → レンマのみ）。
@@ -33,8 +41,8 @@
      - 品詞列・詳細式は assets/corpus-query.js を Worker 内で実行し、形態素の並びをセグメント単位で検索します
        （<s> と証本の境界、<s> の中の欠損 <gap> をまたぐ一致は返しません）。
        対応する式と制限: docs/CORPUS_SEARCH.md。ANNIS/AQL の全機能への対応ではありません。
-     URL パラメータ: view=stats（統計を開く）|tutorial（検索とチュートリアルのパネルを開く）, q=検索語, kind=word|pos|aql（検索方式）, m=part|pre|ex（一致方法）, f=flg（対象: f語形 lレンマ g語義）,
-                     w=証本ID（カンマ区切り）, xpos=除外する品詞 -->
+     URL パラメータ: view=stats（統計を開く）|tutorial（検索とチュートリアルのパネルを開く）, q=検索語, kind=word|pos|aql（検索方式）, m=part|pre|ex（一致方法）, f=flg（探す項目: f語形 lレンマ g語義）,
+                     list=hits（〈用例〉の一覧で出す）, scope=all（全文テキストも含める）, w=証本ID（カンマ区切り）, doc=文書ID, xpos=除外する品詞 -->
 <html lang="ja" data-lang="ja" data-i18n="full" data-mode="dark" data-modes="light dark"
   data-title-en="Corpus search and statistics — Sheneset"
   data-title-fr="Recherche et statistiques — Sheneset">
@@ -147,50 +155,95 @@ html[data-mode="light"] #rawList{scrollbar-color:rgba(74,58,30,.3) transparent}
 .only:disabled{display:none}
 .gapmark{color:var(--s-faint)}
 .noreader{color:var(--s-mut)}
-.sequence-hit .noreader{font-size:.8rem}
+/* 狭い画面（860px 以下）で左欄をドロワーにしたときの見出し・下端のボタン・背景（広い画面では出さない） */
+.side-top, .side-foot, .side-dim{display:none}
 
 /* ---- 右：検索と結果 ---- */
 [hidden]{display:none!important}
-main{min-width:0; padding:26px clamp(16px,3vw,40px) 90px}
+main{min-width:0; padding:22px clamp(16px,3vw,40px) 90px}
 h1{font-size:1.45rem; font-weight:700; margin:0 0 4px; letter-spacing:.01em}
 .lede{color:var(--s-mut); margin:0 0 18px; font-size:.9rem}
+/* ---- 検索の操作欄：検索方式（区切りボタン）→ 検索欄 → 例・一致と探す項目 → 対象。結果はそのすぐ下 ---- */
+.qtop{display:flex; align-items:center; flex-wrap:wrap; gap:8px 14px; margin:0 0 10px}
+.qtop .lnk{font-size:.8rem}
+/* 区切りボタン（中身はラジオボタン）。検索方式・一致・結果の表示・対象で使う */
+.seg{display:inline-flex; flex-wrap:wrap; gap:2px; margin:0; padding:2px; min-width:0; border:1px solid var(--s-rule);
+  border-radius:10px; background:var(--s-bg2)}
+.seg label{position:relative; display:flex; min-width:0}
+.seg input{position:absolute; width:1px; height:1px; margin:0; opacity:0; pointer-events:none}
+.seg label > span{display:block; padding:5px 14px; border-radius:8px; color:var(--s-mut); cursor:pointer; white-space:nowrap;
+  font-size:.86rem; line-height:1.45}
+.seg label:hover > span{color:var(--s-ink)}
+.seg input:checked + span{background:var(--s-field); color:var(--s-acc); font-weight:600; box-shadow:inset 0 0 0 1px var(--s-gold)}
+.seg input:focus-visible + span{outline:2px solid var(--s-link); outline-offset:1px}
+.seg input:disabled + span{cursor:default; opacity:.6}
+.seg.sm label > span{padding:2px 10px; font-size:.78rem}
 .qrow{display:flex; gap:10px; align-items:stretch; max-width:760px}
 .qrow input{flex:1; min-width:0; font:inherit; font-size:1.05rem; padding:9px 12px; color:var(--s-ink);
   background:var(--s-field); border:1px solid var(--s-edge); border-radius:8px; outline:none}
 .qrow input::placeholder{color:var(--s-faint)}
 .qrow input:focus{border-color:var(--s-gold); box-shadow:0 0 0 1px var(--s-gold)}
 .qrow .btn{flex:none; white-space:nowrap}
-.opts{display:flex; flex-wrap:wrap; gap:6px 22px; margin:10px 0 0; font-size:.82rem; color:var(--s-mut)}
-.opts fieldset{border:0; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 14px; align-items:center}
-.opts legend{float:left; margin-right:6px; color:var(--s-mut)}
-.opts label{display:inline-flex; gap:5px; align-items:center; cursor:pointer; color:var(--s-ink)}
-.opts input{margin:0; accent-color:var(--s-gold)}
-.opts select{font:inherit; font-size:.82rem; padding:2px 4px; border:1px solid var(--s-edge); border-radius:6px; background:var(--s-field); color:var(--s-ink)}
-.scope{margin:14px 0 0; font-size:.8rem; color:var(--s-mut)}
-/* 〈対象〉の行の、全文テキスト（作業用）を含める・外すボタン（setScope） */
-.scope .lnk{font-size:inherit}
+.opts{display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; margin:10px 0 0; font-size:.82rem; color:var(--s-mut)}
+.opts .grp{display:flex; flex-wrap:wrap; align-items:center; gap:4px 12px; border:0; margin:0; padding:0; min-width:0}
+.opts .grp-lab{color:var(--s-mut)}
+.opts .grp > label{display:inline-flex; gap:5px; align-items:center; cursor:pointer; color:var(--s-ink)}
+.opts .grp > label input{margin:0; accent-color:var(--s-gold)}
+/* 検索欄が空のときの例（押すとその例で検索） */
+.examples{display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; margin:10px 0 0; font-size:.8rem; color:var(--s-mut)}
+.examples button{appearance:none; font:inherit; font-size:.86rem; color:var(--s-ink); background:transparent; border:1px solid var(--s-rule);
+  border-radius:999px; padding:2px 12px; cursor:pointer}
+.examples button:hover{border-color:var(--s-gold); color:var(--s-acc)}
+.examples button:focus-visible{outline:2px solid var(--s-link); outline-offset:2px}
+.examples button.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace,"Noto Sans Coptic"; font-size:.8rem}
+/* 〈対象〉（renderScopeBars）：人の手で注釈した版だけか、全文テキストも含めるか。左欄で選んだ範囲・品詞の絞り込み・読み込みの進み具合も出す */
+.scopebar{display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; margin:12px 0 0; font-size:.8rem; color:var(--s-mut)}
+.scopebar .sc-lab{color:var(--s-mut)}
+/* 狭い画面で折り返すときは、ゼロ幅スペース（I18N の scAnn・scAll の \u200b）の位置だけで折る（「含め／る」にしない） */
+.scopebar .seg label > span{display:flex; flex-direction:column; align-items:flex-start; padding:4px 13px; line-height:1.35; word-break:keep-all}
+.scopebar .seg small{font-size:.7rem; font-weight:400; color:var(--s-faint); font-variant-numeric:tabular-nums}
+.scopebar .seg input:checked + span small{color:var(--s-mut)}
+.scopebar .sc-note{display:inline-flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px}
+.scopebar .sc-note:empty{display:none}
+.scopebar .sc-note b{font-weight:600; color:var(--s-ink)}
+.scopebar .lnk{font-size:inherit}
+.scopebar progress{width:9em; height:8px; accent-color:var(--gold)}
+.scopebar .sc-fail{color:var(--s-warn)}
+.scopebar .filt-btn{order:9}
+/* 〈絞り込み〉（狭い画面だけ。左欄のドロワーを開く）。数字は効いている絞り込みの数 */
+.filt-btn{display:none; align-items:center; gap:6px; appearance:none; font:inherit; font-size:.82rem; color:var(--s-acc);
+  background:transparent; border:1px solid var(--s-rule); border-radius:999px; padding:4px 13px; cursor:pointer; white-space:nowrap}
+.filt-btn:hover{border-color:var(--s-gold)}
+.filt-btn b{display:inline-grid; place-items:center; min-width:1.5em; height:1.5em; padding:0 .3em; border-radius:999px;
+  background:var(--s-gold); color:#17132e; font-size:.7rem; font-weight:700}
+html[data-mode="light"] .filt-btn b{color:#fff}
+/* 全文テキスト（自動注釈の暫定版）を含むときの注意（1行） */
+.draftnote{margin:10px 0 0; padding:5px 12px; max-width:920px; border-left:3px solid var(--s-warn); border-radius:0 8px 8px 0;
+  background:var(--s-bg2); font-size:.78rem; line-height:1.65; color:var(--s-mut)}
+.draftnote a{color:var(--s-link); text-underline-offset:3px}
 /* 初めて開いたときの、操作案内への誘い（案内は自動では開かない） */
 .tour-hint{display:flex; align-items:center; gap:6px; margin:-8px 0 16px; font-size:.84rem}
 .tour-hint[hidden]{display:none}
 .tour-hint .lnk{font-size:inherit}
 .tour-hint-x{appearance:none; border:0; background:none; color:var(--s-mut); font:inherit; font-size:1.05rem; line-height:1; min-width:30px; min-height:30px; padding:4px 8px; border-radius:6px; cursor:pointer}
 .tour-hint-x:hover{color:var(--s-ink)}
-.query-kind{display:flex; align-items:center; flex-wrap:wrap; gap:8px; margin:0 0 10px; font-size:.84rem}
-.query-kind select{font:inherit; color:var(--s-ink); background:var(--s-field); border:1px solid var(--s-edge); border-radius:6px; padding:5px 9px}
 .query-hint,.query-help{font-size:.8rem; color:var(--s-mut); max-width:860px; line-height:1.8; overflow-wrap:anywhere}
-.query-hint{margin:8px 0}
+.query-hint{margin:8px 0 0}
+.query-help{margin:6px 0 0}
 .query-help summary{cursor:pointer; color:var(--s-link)}
 .query-help p{margin:8px 0}
 .query-examples{display:flex; flex-wrap:wrap; gap:8px; margin:10px 0}
 .query-examples .btn{border-radius:6px; font-family:ui-monospace,monospace; overflow-wrap:anywhere; text-align:left}
-.query-error{margin:14px 0; padding:10px 14px; border-left:3px solid var(--s-warn); background:var(--s-bg2); font-size:.86rem; overflow-wrap:anywhere}
-.sequence-list{list-style:none; padding:0; margin:0}
-.sequence-hit{padding:15px 0; border-bottom:1px solid var(--s-rule)}
-.sequence-hit a{font-size:.8rem; color:var(--s-link); text-underline-offset:3px}
-.sequence-context{margin:8px 0; line-height:2; overflow-wrap:anywhere; color:var(--s-mut)}
-.sequence-context mark{color:var(--s-ink)}
-.sequence-annotations{display:flex; flex-wrap:wrap; gap:6px 16px; font-size:.8rem; color:var(--s-mut)}
-.sequence-annotations code{color:var(--s-ink)}
+.query-error{margin:14px 0 0; padding:10px 14px; border-left:3px solid var(--s-warn); background:var(--s-bg2); font-size:.86rem; overflow-wrap:anywhere}
+/* ---- 結果の見出し：件数（h2）と、表示の切替（レンマ別／用例）・CSV ---- */
+.reshead{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin:24px 0 8px; padding-bottom:6px; border-bottom:1px solid var(--s-rule)}
+.reshead h2.sec{margin:0; padding:0; border:0}
+.reshead h2.sec:focus{outline:none}
+.restools{display:flex; flex-wrap:wrap; align-items:center; gap:6px 16px; margin-left:auto; font-size:.8rem}
+/* 一致した語の内訳（文書別・品詞別）。既定では閉じる（結果を先に見せる） */
+.qstats{margin:0 0 8px; font-size:.82rem}
+.qstats > summary{cursor:pointer; width:max-content; max-width:100%; color:var(--s-link); font-size:.8rem}
+.qstats[open] > summary{margin-bottom:12px}
 /* 検索式の早見表（#queryHelp）と、チュートリアルへのリンク */
 .qh{border-collapse:collapse; margin:10px 0 4px}
 .qh th{font-weight:700; color:var(--s-ink); text-align:left; white-space:nowrap; vertical-align:baseline; padding:4px 14px 4px 0}
@@ -205,8 +258,6 @@ h2.sec small{font-weight:400; color:var(--s-mut); font-size:.8rem}
 h2.sec .right{margin-left:auto; display:flex; gap:14px}
 
 /* 統計 */
-.sumline{font-size:.9rem; margin:0 0 14px}
-.sumline b{font-variant-numeric:tabular-nums}
 .statgrid{display:grid; grid-template-columns:repeat(auto-fit,minmax(320px,1fr)); gap:10px 36px}
 .statgrid h3{font-size:.78rem; font-weight:700; color:var(--s-mut); margin:0 0 4px}
 table.st{border-collapse:collapse; width:100%; font-size:.82rem}
@@ -259,15 +310,27 @@ tr.detail td{padding:4px 0 22px 1.4em; background:var(--s-bg2); border-bottom:1p
 .sense .u{color:var(--s-mut); font-size:.76rem}
 .dgrid a, .kwic a{color:var(--s-link); text-underline-offset:3px}
 .kwic{grid-column:1 / -1}
+/* 用例の行（KWIC。kwRow）：所在｜前の文脈（右寄せ。はみ出た分は左を切る）｜一致｜後の文脈｜注記。
+   語の詳細の用例・〈用例〉の表示・品詞列と詳細式の結果で共通 */
 table.kw{border-collapse:collapse; width:100%; font-size:.86rem}
-table.kw td{padding:3px 8px; border-bottom:1px solid var(--s-rule2); vertical-align:baseline}
+table.kw td{padding:4px 8px; border-bottom:1px solid var(--s-rule2); vertical-align:baseline}
+table.kw tr:hover td{background:var(--s-bg2)}
 table.kw td.loc{white-space:nowrap; font-size:.76rem; padding-left:0; width:1%}
+table.kw td.loc a{color:var(--s-link); text-underline-offset:3px}
 table.kw td.lc{text-align:right; color:var(--s-mut); white-space:nowrap; overflow:hidden; max-width:0; width:42%; direction:rtl}
-table.kw td.lc span{direction:ltr; unicode-bidi:embed}
+table.kw td.lc > span{direction:ltr; unicode-bidi:embed}
 table.kw td.kc{white-space:nowrap; text-align:center; width:1%}
 table.kw td.kc b{font-weight:700; color:var(--s-acc)}
 table.kw td.rc{color:var(--s-mut); white-space:nowrap; overflow:hidden; max-width:0; width:42%}
-.kwic .cop{font-size:1rem}
+table.kw td.kx{white-space:nowrap; width:1%; padding-right:0; font-size:.74rem; color:var(--s-faint)}
+table.kw td.kx code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:.7rem; color:var(--s-mut)}
+table.kw .cop{font-size:1rem}
+/* 品詞列・詳細式の一致：語形の下に品詞（とレンマ） */
+table.kw .mk{display:inline-flex; flex-direction:column; align-items:center; vertical-align:baseline}
+table.kw .mk mark{color:var(--s-ink)}
+table.kw .mk small{font-family:var(--ui); font-size:.64rem; line-height:1.15; color:var(--s-mut); white-space:nowrap; padding:0 .25em}   /* 隣り合う形態素のタグがくっつかないように */
+table.kw .mk small .cop{font-size:.74rem}
+.kwlist{margin:0}
 
 .morebar{margin:14px 0 0; font-size:.84rem}
 .btn{appearance:none; font:inherit; font-size:.82rem; padding:5px 14px; border:1px solid var(--s-rule); background:rgba(255,255,255,.06);
@@ -276,9 +339,6 @@ table.kw td.rc{color:var(--s-mut); white-space:nowrap; overflow:hidden; max-widt
 .empty{padding:28px 0; color:var(--s-mut); font-size:.9rem}
 .notice{border-left:3px solid var(--s-warn); border-radius:0 8px 8px 0; background:var(--s-bg2); padding:10px 14px; font-size:.84rem; margin:16px 0}
 .notice code{font-size:.8rem}
-/* ?scope=all（全文書）で開いたときの、全文テキストの読み込みの進み具合 */
-.allprog{border-left-color:var(--s-link, var(--lapis)); display:flex; flex-wrap:wrap; align-items:center; gap:6px 14px}
-.allprog progress{flex:1 1 12em; max-width:22em; height:8px; accent-color:var(--gold)}
 .notice .fail{display:flex; gap:14px; align-items:center; flex:1 1 100%; min-width:0}
 .notice .fail img{flex:none; width:92px; height:92px}
 .notice .fail>div{min-width:0}
@@ -286,11 +346,12 @@ table.kw td.rc{color:var(--s-mut); white-space:nowrap; overflow:hidden; max-widt
 .foot code{font-size:.72rem}
 .vh{position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap}
 
-/* ---- 見出しと表示切替（検索 / 統計）。右端はチュートリアルのパネルを開くボタン ---- */
+/* ---- 見出し・表示切替（検索 / 統計）・チュートリアルのボタンを1行に（狭い画面では見出しだけ上の行） ---- */
 .eyebrow{font-size:.7rem; letter-spacing:.3em; text-transform:uppercase; color:var(--s-gold); margin:0 0 4px}
-.viewbar{display:flex; align-items:flex-end; gap:8px 16px; margin:14px 0 20px; border-bottom:1px solid var(--s-rule)}
-.views{display:flex; gap:0 28px}
-.gd-btn{display:inline-flex; align-items:center; gap:6px; margin:0 0 6px auto; appearance:none; font:inherit; font-size:.8rem;
+.s-head{display:flex; flex-wrap:wrap; align-items:flex-end; gap:0 30px; margin:0 0 18px; border-bottom:1px solid var(--s-rule)}
+.s-head h1{margin:0 0 9px}
+.views{display:flex; gap:0 24px}
+.gd-btn{display:inline-flex; align-items:center; gap:6px; margin:0 0 7px auto; appearance:none; font:inherit; font-size:.8rem;
   color:var(--s-acc); background:transparent; border:1px solid var(--s-rule); border-radius:999px; padding:4px 12px 4px 10px;
   cursor:pointer; white-space:nowrap}
 .gd-btn svg{flex:none}
@@ -467,7 +528,26 @@ html[data-guide-drag], html[data-guide-drag] *{cursor:col-resize !important; use
 
 @media (max-width: 860px){
   .layout{grid-template-columns:1fr}
-  .side{position:static; height:auto; max-height:42vh; border-right:0; border-bottom:1px solid var(--s-rule); padding:16px}
+  /* 左欄（文書・品詞）は、〈絞り込み〉で左から開くドロワーにする（検索欄と結果を画面の上に出すため） */
+  .side{position:fixed; top:0; bottom:0; left:0; z-index:55; width:min(360px, 88vw); height:auto; padding:0 16px 0;
+    border-right:1px solid var(--s-rule); background:var(--s-bg); box-shadow:18px 0 50px rgba(0,0,0,.35); overscroll-behavior:contain;
+    transform:translateX(-102%); visibility:hidden; transition:transform .22s ease, visibility 0s linear .22s}
+  html[data-filters="open"] .side{transform:none; visibility:visible; transition:transform .22s ease, visibility 0s}
+  html[data-filters="open"]{overflow:hidden}
+  html[data-filters="open"] .layout{z-index:60}     /* 開いている間は上部ナビ（z-index 40）より上に重ねる（.layout が重なりの単位なので） */
+  .side-top{display:flex; align-items:center; gap:8px; position:sticky; top:0; z-index:3; margin:0 -16px 14px; padding:10px 8px 10px 16px;
+    background:var(--s-bg); border-bottom:1px solid var(--s-rule)}
+  .side-top h2{flex:1; margin:0; font-size:.95rem; color:var(--s-gold)}
+  .side-x{appearance:none; border:0; background:transparent; cursor:pointer; color:var(--s-mut); font-size:1.5rem; line-height:1;
+    min-width:44px; min-height:40px; border-radius:8px}
+  .side-x:hover{color:var(--s-ink)}
+  .side-x:focus-visible{outline:2px solid var(--s-link); outline-offset:-2px}
+  .side-foot{display:block; position:sticky; bottom:0; z-index:3; margin:22px -16px 0; padding:10px 16px calc(10px + env(safe-area-inset-bottom));
+    background:var(--s-bg); border-top:1px solid var(--s-rule)}
+  .side-foot .btn{width:100%; padding:8px 14px; font-size:.88rem}
+  html[data-filters="open"] .side-dim{display:block; position:fixed; inset:0; z-index:54; background:rgba(5,4,14,.55)}
+  html[data-mode="light"][data-filters="open"] .side-dim{background:rgba(30,24,12,.35)}
+  .filt-btn{display:inline-flex}
   #rawList{max-height:none; overflow:visible; padding-right:0}
   .dgrid{grid-template-columns:1fr}
   td.gl{max-width:16em}
@@ -476,6 +556,35 @@ html[data-guide-drag], html[data-guide-drag] *{cursor:col-resize !important; use
   .sv-bar{grid-template-columns:minmax(92px,132px) minmax(0,1fr) 44px}
   .sv-bars.pc .sv-bar{grid-template-columns:minmax(92px,132px) minmax(0,1fr) 44px 38px}
   .sv-tbl:not(.narrow) table.st{min-width:620px}
+}
+@media (prefers-reduced-motion: reduce){ .side{transition:none !important} }
+@media (max-width: 640px){
+  main{padding-top:16px}
+  .s-head{gap:0 22px; margin-bottom:14px}
+  .s-head h1{flex:1 0 100%; margin:0 0 2px; font-size:1.22rem}
+  /* 検索方式は「使い方」と並べて残りの幅いっぱいに。〈対象〉は1段目に見出しと〈絞り込み〉、2段目に幅いっぱいの区切りボタン */
+  .qtop .seg{flex:1 1 auto}
+  .scopebar .seg{flex:1 1 100%}
+  .qtop .seg label, .scopebar .seg label{flex:1 1 0}
+  .qtop .seg label > span{width:100%; text-align:center; padding-left:6px; padding-right:6px}
+  .scopebar .seg label > span{width:100%; padding-left:9px; padding-right:9px; white-space:normal}
+  .scopebar .filt-btn{order:0; margin-left:auto}
+  .opts{gap:8px 18px}
+  /* レンマの表：活用型・語形・‰・文書ごとの列は、行を開いた詳細で見る */
+  table.lx .c-it, table.lx .c-fm, table.lx .c-rel, table.lx .c-w{display:none}
+  table.lx td.lem{white-space:normal; overflow-wrap:anywhere}
+  table.lx td.pos{white-space:normal; max-width:6.5em}
+  /* 用例の行：上の段に所在と注記、下の段に文脈と一致 */
+  table.kw, table.kw > tbody{display:block; width:100%}
+  table.kw tr{display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); column-gap:6px; padding:6px 0;
+    border-bottom:1px solid var(--s-rule2)}
+  table.kw td, table.kw td.loc, table.kw td.lc, table.kw td.kc, table.kw td.rc, table.kw td.kx{display:block; min-width:0; width:auto; max-width:none;
+    padding:0; border:0}
+  table.kw tr:hover td{background:none}
+  table.kw td.loc{grid-row:1; grid-column:1 / 3}
+  table.kw td.kx{grid-row:1; grid-column:3; justify-self:end; overflow:hidden; text-overflow:ellipsis}
+  table.kw td.lc, table.kw td.kc, table.kw td.rc{grid-row:2}
+  table.kw td.kc{white-space:normal}
 }
 /* 狭いパネルのチュートリアル（パネルの幅で決める）：表の見出しも折り返し、余白を詰める */
 @container guide (max-width: 560px){
@@ -524,7 +633,10 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
 <nav id="sitebar" class="sitebar"></nav>
 
 <div class="layout sp">
-  <aside class="side" aria-label="絞り込み / Filters">
+  <!-- 文書と品詞の絞り込み（検索・統計に共通）。幅 860px 以下では〈絞り込み〉（.filt-btn）で左から開くドロワー（openFilters） -->
+  <aside class="side" id="side" aria-label="絞り込み / Filters">
+    <div class="side-top"><h2><span class="l-ja">絞り込み</span><span class="l-en">Filters</span><span class="l-fr">Filtres</span></h2>
+      <button type="button" class="side-x" id="sideClose" aria-label="閉じる / Close / Fermer">×</button></div>
     <section>
       <h2><span class="l-ja">文書</span><span class="l-en">Texts</span><span class="l-fr">Textes</span>
         <button type="button" class="lnk" id="allDocs" style="margin-left:auto"><span class="l-ja">すべて選択</span><span class="l-en">Select all</span><span class="l-fr">Tout sélectionner</span></button></h2>
@@ -550,13 +662,14 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
         <button type="button" class="lnk" id="allPos" style="margin-left:auto"><span class="l-ja">すべて</span><span class="l-en">All</span><span class="l-fr">Tout</span></button></h2>
       <ul id="posList"></ul>
     </section>
+    <div class="side-foot"><button type="button" class="btn" id="sideDone"><span class="l-ja">結果を見る</span><span class="l-en">Show results</span><span class="l-fr">Voir les résultats</span></button></div>
   </aside>
+  <div class="side-dim" id="sideDim"></div>
 
   <main>
     <div class="eyebrow">Corpus search &amp; statistics</div>
-    <h1><span class="l-ja">コーパス検索・統計</span><span class="l-en">Corpus search and statistics</span><span class="l-fr">Recherche et statistiques du corpus</span></h1>
-
-    <div class="viewbar">
+    <div class="s-head">
+      <h1><span class="l-ja">コーパス検索・統計</span><span class="l-en">Corpus search and statistics</span><span class="l-fr">Recherche et statistiques du corpus</span></h1>
       <div class="views" role="tablist" aria-label="表示の切替 / View">
         <button type="button" role="tab" id="tabSearch" data-view="search" aria-controls="viewSearch" aria-selected="true"><span class="l-ja">検索</span><span class="l-en">Search</span><span class="l-fr">Recherche</span></button>
         <button type="button" role="tab" id="tabStats" data-view="stats" aria-controls="viewStats" aria-selected="false" tabindex="-1"><span class="l-ja">統計</span><span class="l-en">Statistics</span><span class="l-fr">Statistiques</span></button>
@@ -573,20 +686,19 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
     </p>
 
     <div class="notice" id="loadwarn" hidden></div>
-    <!-- ?scope=all で開いたとき、全文テキストを読み込んでいる間の進み具合（renderProgress） -->
-    <div class="notice allprog" id="allProg" role="status" hidden></div>
 
-    <!-- ═══════ 検索 ═══════ -->
+    <!-- ═══════ 検索 ═══════
+         上から 検索方式 → 検索欄 → 例（空のとき）・式の書き方（品詞列・詳細式）・一致と探す項目（単語）→ 対象 → 結果。
+         結果の見出しが、広い画面でも携帯でも最初の画面に入るようにする（一致した語の内訳は結果の見出しの下に畳む） -->
     <div id="viewSearch" role="tabpanel" aria-labelledby="tabSearch">
-    <p class="lede">
-      <span class="l-ja">公開中の全文書を横断して、単語・形態素の品詞列・正規表現で検索します。単語の結果はレンマごとに、品詞列と詳細式の結果は文脈付きの用例で表示します。左の〈全文テキスト〉を開くと、ナグ・ハマディ写本の全文も検索に加えられます（品詞・レンマを自動で付けた暫定版で、人の目では未確認）。</span>
-      <span class="l-en">Search all published texts by word, morpheme POS sequence or regular expression. Word results are grouped by lemma; sequence and query results show occurrences in context. Open “Full text” on the left to add the full text of the Nag Hammadi codices to the search (an automatic, unchecked draft of part of speech and lemma).</span>
-      <span class="l-fr">Recherchez des mots, des suites morphologiques ou des expressions régulières dans tous les textes publiés. Les mots sont regroupés par lemme ; les suites et requêtes affichent les occurrences en contexte. Ouvrez « Texte intégral » à gauche pour ajouter à la recherche le texte intégral des codex de Nag Hammadi (annotation automatique provisoire, non vérifiée, de la partie du discours et du lemme).</span>
-    </p>
-
-    <div class="query-kind">
-      <label for="queryKind"><span class="l-ja">検索方式</span><span class="l-en">Search type</span><span class="l-fr">Type de recherche</span></label>
-      <select id="queryKind"><option value="word"></option><option value="pos"></option><option value="aql"></option></select>
+    <div class="qtop">
+      <!-- 検索方式。値は kindNow() / setKind() で読み書きする（URL の kind=） -->
+      <fieldset class="seg kinds" id="kinds">
+        <legend class="vh"><span class="l-ja">検索方式</span><span class="l-en">Search type</span><span class="l-fr">Type de recherche</span></legend>
+        <label><input type="radio" name="kind" value="word" checked><span><span class="l-ja">単語</span><span class="l-en">Word</span><span class="l-fr">Mot</span></span></label>
+        <label><input type="radio" name="kind" value="pos"><span><span class="l-ja">品詞列</span><span class="l-en">POS sequence</span><span class="l-fr">Suite de PdD</span></span></label>
+        <label><input type="radio" name="kind" value="aql"><span><span class="l-ja">詳細式</span><span class="l-en">Query</span><span class="l-fr">Requête</span></span></label>
+      </fieldset>
       <!-- 選んでいる検索方式の説明（チュートリアルの節）へ。href は applyQueryControls() が検索方式に合わせて書き換える -->
       <a class="lnk" id="howTo" href="?view=tutorial#tut-word" data-tut="tut-word"><span class="l-ja">使い方</span><span class="l-en">How to search</span><span class="l-fr">Mode d’emploi</span></a>
     </div>
@@ -595,7 +707,10 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
       <input id="q" type="search" autocomplete="off" spellcheck="false" maxlength="4096" aria-describedby="queryHint queryError">
       <button type="submit" class="btn"><span class="l-ja">検索</span><span class="l-en">Search</span><span class="l-fr">Rechercher</span></button>
     </form>
-    <p class="query-hint" id="queryHint"></p>
+    <p class="query-error" id="queryError" role="status" hidden></p>
+    <p class="query-hint" id="queryHint" hidden></p>
+    <!-- 検索欄が空のときだけ出す例（renderExamples。押すとその例で検索する） -->
+    <div class="examples" id="examples" hidden></div>
     <details class="query-help" id="queryHelp" hidden>
       <summary><span class="l-ja">検索式の書き方・例</span><span class="l-en">Query syntax and examples</span><span class="l-fr">Syntaxe et exemples</span></summary>
       <!-- 要点だけの早見表。詳しい説明・例は〈チュートリアル〉（#viewGuide）に書き、ここからリンクする -->
@@ -626,42 +741,51 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
         <a href="?view=tutorial#tut-ref" data-tut="tut-ref"><span class="l-ja">早見表</span><span class="l-en">cheat sheet</span><span class="l-fr">aide-mémoire</span></a> ·
         <a href="?view=tutorial#tut-trouble" data-tut="tut-trouble"><span class="l-ja">うまくいかないとき</span><span class="l-en">troubleshooting</span><span class="l-fr">en cas de problème</span></a></p>
     </details>
+    <!-- 〈単語〉の一致のしかた（URL の m=。modeNow() / setMode()）と、探す項目（f=） -->
     <div class="opts" id="lexicalOptions">
-      <fieldset>
-        <legend><span class="l-ja">対象</span><span class="l-en">Match in</span><span class="l-fr">Chercher dans</span></legend>
+      <div class="grp">
+        <span class="grp-lab" id="modeLab"><span class="l-ja">一致</span><span class="l-en">Matching</span><span class="l-fr">Correspondance</span></span>
+        <div class="seg sm" role="radiogroup" aria-labelledby="modeLab">
+          <label><input type="radio" name="mode" value="part" checked><span><span class="l-ja">部分一致</span><span class="l-en">contains</span><span class="l-fr">contient</span></span></label>
+          <label><input type="radio" name="mode" value="pre"><span><span class="l-ja">前方一致</span><span class="l-en">begins with</span><span class="l-fr">commence par</span></span></label>
+          <label><input type="radio" name="mode" value="ex"><span><span class="l-ja">完全一致</span><span class="l-en">exact</span><span class="l-fr">exact</span></span></label>
+        </div>
+      </div>
+      <fieldset class="grp">
+        <legend class="grp-lab" style="float:left"><span class="l-ja">探す項目</span><span class="l-en">Match in</span><span class="l-fr">Chercher dans</span></legend>
         <label><input type="checkbox" id="fLemma" checked><span class="l-ja">レンマ</span><span class="l-en">lemma</span><span class="l-fr">lemme</span></label>
         <label><input type="checkbox" id="fForm" checked><span class="l-ja">語形</span><span class="l-en">form</span><span class="l-fr">forme</span></label>
         <label><input type="checkbox" id="fGloss" checked><span class="l-ja">語義（日・英・仏）</span><span class="l-en">meaning (JA/EN/FR)</span><span class="l-fr">sens (JA/EN/FR)</span></label>
       </fieldset>
-      <fieldset>
-        <legend><label for="mode"><span class="l-ja">一致</span><span class="l-en">Matching</span><span class="l-fr">Correspondance</span></label></legend>
-        <select id="mode">
-          <option value="part"></option><option value="pre"></option><option value="ex"></option>
-        </select>
-      </fieldset>
     </div>
-    <p class="query-error" id="queryError" role="status" hidden></p>
-    <p class="scope" id="scope"></p>
-    <p class="notice" id="rawWarn" role="note" hidden></p>
+    <!-- 対象（renderScopeBars）。〈統計〉の上の #scopeStats と同じもの -->
+    <div class="scopebar" id="scope" role="group" aria-label="対象 / Scope"></div>
+    <p class="draftnote" id="rawWarn" role="note" hidden></p>
 
-    <section id="statSec" aria-live="polite"></section>
-
-    <h2 class="sec" id="listHead" tabindex="-1"></h2>
+    <!-- 結果。見出し（件数）と、〈単語〉の表示の切替（レンマ別／用例）・CSV（#resTools） -->
+    <div class="reshead">
+      <h2 class="sec" id="listHead" tabindex="-1"></h2>
+      <div class="restools" id="resTools"></div>
+    </div>
+    <div id="statSec"></div>
     <div class="tblwrap"><table class="lx" id="lx"><thead></thead><tbody></tbody></table></div>
+    <!-- 〈単語〉の〈用例〉：一致したすべての語を本文の順に（renderHits） -->
+    <div class="kwlist" id="hitList" hidden></div>
     <p class="vh" id="sequenceStatus" role="status"></p>
-    <div id="sequenceResults" hidden></div>
+    <div class="kwlist" id="sequenceResults" hidden></div>
     <div class="morebar" id="more"></div>
     </div>
 
     <!-- ═══════ 統計（旧 stats.html を統合） ═══════ -->
     <div id="viewStats" role="tabpanel" aria-labelledby="tabStats" hidden>
-    <p class="lede">
-      <span class="l-ja">左で選んだ文書と品詞の範囲について、TEI ソースから直接集計した計量値です。レンマをクリックすると、その語の検索結果を開きます。</span>
-      <span class="l-en">Figures counted directly from the TEI source for the texts and parts of speech selected on the left. Click a lemma to open its search results.</span>
-      <span class="l-fr">Chiffres calculés directement à partir de la source TEI pour les textes et les parties du discours sélectionnés à gauche. Cliquez sur un lemme pour ouvrir ses résultats de recherche.</span>
+    <!-- 対象（renderScopeBars）。〈検索〉の #scope と同じもの -->
+    <div class="scopebar" id="scopeStats" role="group" aria-label="対象 / Scope"></div>
+    <p class="draftnote" id="rawWarnStats" role="note" hidden></p>
+    <p class="lede" style="margin-top:14px">
+      <span class="l-ja">選んだ文書と品詞の範囲について、TEI ソースから直接集計した計量値です。レンマをクリックすると、その語の検索結果を開きます。</span>
+      <span class="l-en">Figures counted directly from the TEI source for the texts and parts of speech selected. Click a lemma to open its search results.</span>
+      <span class="l-fr">Chiffres calculés directement à partir de la source TEI pour les textes et les parties du discours sélectionnés. Cliquez sur un lemme pour ouvrir ses résultats de recherche.</span>
     </p>
-    <p class="scope" id="scopeStats"></p>
-    <p class="notice" id="rawWarnStats" role="note" hidden></p>
     <nav class="sv-toc" id="toc" aria-label="セクション / Sections"></nav>
     <div id="sections"></div>
     </div>
@@ -690,9 +814,9 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
     </div>
     <div class="gd-body tut" id="viewGuide" tabindex="-1">
     <p class="lede">
-      <span class="l-ja">検索のしかたを、例を試しながら順に説明します。〈試す〉を押すと、その式で検索します。広い画面ではこのパネルを開いたまま横で結果を見られ、狭い画面ではパネルを閉じて結果を表示します（〈チュートリアル〉でまた開くと、読んでいた位置に戻ります）。例は、既定の対象（注釈つきの全文書、品詞はすべて）を前提にしています。</span>
-      <span class="l-en">This tutorial explains corpus search step by step, with examples you can run. “Try” runs the example: on a wide screen the results appear beside this panel; on a narrow one the panel closes to show them (the Tutorial button brings you back to where you were reading). The examples assume the default scope (all annotated texts, all parts of speech).</span>
-      <span class="l-fr">Ce tutoriel présente la recherche pas à pas, avec des exemples à lancer. « Essayer » lance l’exemple : sur un écran large, les résultats s’affichent à côté de ce panneau ; sur un écran étroit, le panneau se ferme pour les montrer (le bouton Tutoriel vous ramène là où vous lisiez). Les exemples supposent la sélection par défaut (tous les textes annotés, toutes les parties du discours).</span>
+      <span class="l-ja">検索のしかたを、例を試しながら順に説明します。〈試す〉を押すと、その式で検索します。広い画面ではこのパネルを開いたまま横で結果を見られ、狭い画面ではパネルを閉じて結果を表示します（〈チュートリアル〉でまた開くと、読んでいた位置に戻ります）。例は、既定の〈対象〉（人の手で注釈した版、品詞はすべて）を前提にしています。</span>
+      <span class="l-en">This tutorial explains corpus search step by step, with examples you can run. “Try” runs the example: on a wide screen the results appear beside this panel; on a narrow one the panel closes to show them (the Tutorial button brings you back to where you were reading). The examples assume the default scope (Hand-annotated editions, all parts of speech).</span>
+      <span class="l-fr">Ce tutoriel présente la recherche pas à pas, avec des exemples à lancer. « Essayer » lance l’exemple : sur un écran large, les résultats s’affichent à côté de ce panneau ; sur un écran étroit, le panneau se ferme pour les montrer (le bouton Tutoriel vous ramène là où vous lisiez). Les exemples supposent le périmètre par défaut (Éditions annotées à la main, toutes les parties du discours).</span>
     </p>
     <p class="gd-replay"><a href="guide.html"><span class="l-ja">コプト文字・品詞タグ・本文の読み方は〈はじめての方へ〉 ›</span><span class="l-en">Coptic letters, part-of-speech tags and the readers: Getting started ›</span><span class="l-fr">Alphabet copte, catégories et visionneuses : Premiers pas ›</span></a><br>
     <button type="button" class="lnk" id="tourAgain"><span class="l-ja">画面の操作案内をもう一度見る ›</span><span class="l-en">Replay the quick guide to this page ›</span><span class="l-fr">Revoir le guide rapide de la page ›</span></button></p>
@@ -701,10 +825,10 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
     <section class="tut-sec" id="tut-start">
       <h2 class="sec"><span class="tut-n">1</span><span class="l-ja">検索の流れ</span><span class="l-en">How searching works</span><span class="l-fr">Principe de la recherche</span></h2>
       <ol class="tut-steps">
-        <li><span class="l-ja">左の〈文書〉で、検索する文書を選びます。既定では注釈つきの全文書が対象です。文書名にポインターを合わせると出る〈のみ〉で、その文書だけを選べます。</span><span class="l-en">Choose the texts to search under Texts on the left. By default all annotated texts are included. Hover over a text and click “only” to search that text alone.</span><span class="l-fr">Choisissez les textes à interroger sous Textes, à gauche. Par défaut, tous les textes annotés sont inclus. Survolez un texte et cliquez sur « seul » pour n’interroger que lui.</span></li>
+        <li><span class="l-ja">〈対象〉で、検索する範囲を選びます。既定は〈人の手で注釈した版〉（エウグノストスと『国家』）だけで、〈全文テキストも含める〉を選ぶと、ナグ・ハマディ写本の全文（自動注釈の暫定版）も加わります（<a href="#tut-raw">→ 8</a>）。文書を1つずつ選ぶには、左の〈文書〉を使います。文書名にポインターを合わせると出る〈のみ〉で、その文書だけを選べます。狭い画面では、左の欄は〈対象〉の行の〈絞り込み〉で開きます。</span><span class="l-en">Under Search in, choose what to search. By default only the Hand-annotated editions (Eugnostos and the Republic) are searched; “Add the full texts” adds the whole Nag Hammadi codices, with automatic draft annotation (<a href="#tut-raw">→ 8</a>). To pick single texts, use Texts on the left: hover over a text and click “only” to search that text alone. On a narrow screen, the left column opens with Filters, on the Search in line.</span><span class="l-fr">Sous Périmètre, choisissez ce que vous interrogez. Par défaut, seules les Éditions annotées à la main (Eugnoste et la République) sont interrogées ; « Ajouter les textes intégraux » ajoute tous les codex de Nag Hammadi, en annotation automatique provisoire (<a href="#tut-raw">→ 8</a>). Pour choisir des textes un à un, utilisez Textes, à gauche : survolez un texte et cliquez sur « seul » pour n’interroger que lui. Sur un écran étroit, la colonne de gauche s’ouvre avec Filtres, sur la ligne Périmètre.</span></li>
         <li><span class="l-ja">〈検索方式〉を選びます。<b>単語</b>はレンマ・語形・語義（日・英・仏）で探し、結果をレンマごとにまとめます。<b>品詞列</b>は品詞タグの並びで、<b>詳細式</b>は語形・レンマ・品詞の条件とその並び方で探し、一致した箇所を1件ずつ文脈とともに示します。</span><span class="l-en">Pick a search type. <b>Word</b> looks up lemmas, forms and meanings (Japanese, English, French) and groups the results by lemma. <b>POS sequence</b> looks for a run of part-of-speech tags, and <b>Query</b> combines conditions on form, lemma and part of speech with their order; both list every match in context.</span><span class="l-fr">Choisissez un type de recherche. <b>Mot</b> cherche lemmes, formes et sens (japonais, anglais, français) et regroupe les résultats par lemme. <b>Suite de PdD</b> cherche une suite d’étiquettes, et <b>Requête</b> combine des conditions sur la forme, le lemme et la partie du discours avec leur ordre ; toutes deux listent chaque occurrence en contexte.</span></li>
         <li><span class="l-ja">検索欄に入力します。入力が止まると自動で検索します（品詞列・詳細式は、書きかけの式がエラーにならないよう0.5秒待ちます）。Enter キーか〈検索〉ボタンを押すと、すぐに検索します。</span><span class="l-en">Type in the search box. The search runs when you stop typing (POS sequences and queries wait half a second, so that an unfinished expression is not reported as an error). Press Enter or click Search to run it at once.</span><span class="l-fr">Saisissez votre recherche. Elle se lance dès que vous cessez de taper (les suites et requêtes attendent une demi-seconde, pour qu’une expression inachevée ne soit pas signalée comme erreur). Appuyez sur Entrée ou cliquez sur Rechercher pour la lancer aussitôt.</span></li>
-        <li><span class="l-ja">左の〈品詞〉で、結果に含める品詞を絞り込めます。〈統計〉タブでは、選んだ範囲の語数や品詞の内訳を見られます。</span><span class="l-en">Under Part of speech on the left, you can restrict the results to some parts of speech. The Statistics tab gives counts and breakdowns for the current selection.</span><span class="l-fr">Sous Partie du discours, à gauche, vous pouvez restreindre les résultats à certaines parties du discours. L’onglet Statistiques donne les effectifs et répartitions de la sélection.</span></li>
+        <li><span class="l-ja">左の〈品詞〉で、結果に含める品詞を絞り込めます。外している品詞があると、〈対象〉の行にその数と〈すべて戻す〉が出ます。〈統計〉タブでは、選んだ範囲の語数や品詞の内訳を見られます。</span><span class="l-en">Under Part of speech on the left, you can restrict the results to some parts of speech; while some are left out, the Search in line says how many and offers “Show all”. The Statistics tab gives counts and breakdowns for the current selection.</span><span class="l-fr">Sous Partie du discours, à gauche, vous pouvez restreindre les résultats à certaines parties du discours ; tant que certaines sont exclues, la ligne Périmètre en donne le nombre et propose « Tout rétablir ». L’onglet Statistiques donne les effectifs et répartitions de la sélection.</span></li>
       </ol>
       <h3><span class="l-ja">検索の単位は形態素</span><span class="l-en">The unit of search is the morpheme</span><span class="l-fr">L’unité de recherche est le morphème</span></h3>
       <p><span class="l-ja">注釈つきの本文では、続けて書かれた1語（語群）を形態素に分け、形態素ごとに語形・レンマ・品詞を付けています。品詞列と詳細式は、この形態素を単位に探します。例えば ⲙⲡⲕⲟⲥⲙⲟⲥ は3つの形態素です。</span><span class="l-en">In the annotated texts, each written word (a bound group) is divided into morphemes, and every morpheme has a form, a lemma and a part of speech. POS sequences and queries search morpheme by morpheme. ⲙⲡⲕⲟⲥⲙⲟⲥ, for example, is three morphemes:</span><span class="l-fr">Dans les textes annotés, chaque mot écrit (groupe lié) est divisé en morphèmes, et chaque morphème porte une forme, un lemme et une partie du discours. Les suites et les requêtes cherchent morphème par morphème. ⲙⲡⲕⲟⲥⲙⲟⲥ, par exemple, compte trois morphèmes :</span></p>
@@ -728,16 +852,16 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
           <p><span class="l-ja">語義で探します。日本語の語義「魂」から ⲯⲩⲭⲏ が見つかります。英語なら soul、フランス語なら âme でも探せます。</span><span class="l-en">Search by meaning: the English gloss “soul” finds ⲯⲩⲭⲏ. The Japanese 魂 and the French âme work as well.</span><span class="l-fr">Recherche par sens : la glose française « âme » trouve ⲯⲩⲭⲏ. Le japonais 魂 et l’anglais soul fonctionnent aussi.</span></p>
           <button type="button" class="btn tut-try"></button></div>
         <div class="tut-ex" data-kind="word" data-m="ex" data-f="l"><code>ⲉⲓⲣⲉ</code>
-          <p><span class="l-ja">〈一致〉を〈完全一致〉、〈対象〉を〈レンマ〉だけにして、レンマ ⲉⲓⲣⲉ「する、作る」だけを探します。語形の欄に、本文に現れた ⲣ・ⲁⲁ・ⲟ などの形がまとまって出ます。</span><span class="l-en">With Matching set to “exact” and only “lemma” ticked, this finds the lemma ⲉⲓⲣⲉ “do, make” alone. The Forms column gathers the shapes found in the text, such as ⲣ, ⲁⲁ and ⲟ.</span><span class="l-fr">Avec la correspondance « exact » et seul « lemme » coché, on obtient le seul lemme ⲉⲓⲣⲉ « faire ». La colonne Formes réunit les formes attestées, comme ⲣ, ⲁⲁ et ⲟ.</span></p>
+          <p><span class="l-ja">〈一致〉を〈完全一致〉、〈探す項目〉を〈レンマ〉だけにして、レンマ ⲉⲓⲣⲉ「する、作る」だけを探します。語形の欄に、本文に現れた ⲣ・ⲁⲁ・ⲟ などの形がまとまって出ます。</span><span class="l-en">With Matching set to “exact” and only “lemma” ticked, this finds the lemma ⲉⲓⲣⲉ “do, make” alone. The Forms column gathers the shapes found in the text, such as ⲣ, ⲁⲁ and ⲟ.</span><span class="l-fr">Avec la correspondance « exact » et seul « lemme » coché, on obtient le seul lemme ⲉⲓⲣⲉ « faire ». La colonne Formes réunit les formes attestées, comme ⲣ, ⲁⲁ et ⲟ.</span></p>
           <button type="button" class="btn tut-try"></button></div>
         <div class="tut-ex" data-kind="word" data-m="pre" data-f="l"><code>ⲁⲣⲭ</code>
           <p><span class="l-ja">〈前方一致〉で、ⲁⲣⲭ で始まるレンマ（ⲁⲣⲭⲏ、ⲁⲣⲭⲉⲓ、ⲁⲣⲭⲱⲛ など）をまとめて探します。</span><span class="l-en">“Begins with” finds every lemma starting with ⲁⲣⲭ (ⲁⲣⲭⲏ, ⲁⲣⲭⲉⲓ, ⲁⲣⲭⲱⲛ…).</span><span class="l-fr">« Commence par » trouve tous les lemmes en ⲁⲣⲭ (ⲁⲣⲭⲏ, ⲁⲣⲭⲉⲓ, ⲁⲣⲭⲱⲛ…).</span></p>
           <button type="button" class="btn tut-try"></button></div>
       </div>
       <ul class="tut-notes">
-        <li><span class="l-ja">〈対象〉で照合する項目（レンマ・語形・語義）を、〈一致〉で一致のしかた（部分一致＝含む、前方一致＝…で始まる、完全一致）を選びます。語義の完全一致は、「;」や「、」で区切られた語義のどれか1つと同じなら一致します。</span><span class="l-en">“Match in” chooses what is compared (lemma, form, meaning); “Matching” chooses how (contains, begins with, exact). An exact match on meaning succeeds when any one of the meanings separated by “;” or “,” is identical.</span><span class="l-fr">« Chercher dans » choisit ce qui est comparé (lemme, forme, sens) ; « Correspondance », la manière (contient, commence par, exact). En correspondance exacte, un sens est retenu si l’un des sens séparés par « ; » ou « , » est identique.</span></li>
+        <li><span class="l-ja">〈探す項目〉で照合する項目（レンマ・語形・語義）を、〈一致〉で一致のしかた（部分一致＝含む、前方一致＝…で始まる、完全一致）を選びます。語義の完全一致は、「;」や「、」で区切られた語義のどれか1つと同じなら一致します。</span><span class="l-en">“Match in” chooses what is compared (lemma, form, meaning); “Matching” chooses how (contains, begins with, exact). An exact match on meaning succeeds when any one of the meanings separated by “;” or “,” is identical.</span><span class="l-fr">« Chercher dans » choisit ce qui est comparé (lemme, forme, sens) ; « Correspondance », la manière (contient, commence par, exact). En correspondance exacte, un sens est retenu si l’un des sens séparés par « ; » ou « , » est identique.</span></li>
         <li><span class="l-ja">上線などの合成記号と、大文字・小文字は無視して照合します。</span><span class="l-en">Supralinear strokes and other combining marks, and upper and lower case, are ignored.</span><span class="l-fr">Les traits suscrits et autres signes diacritiques, ainsi que la casse, sont ignorés.</span></li>
-        <li><span class="l-ja">行をクリックすると、辞書の語義・本文中の語釈・用例（KWIC）を開きます。用例の位置をクリックすると、本文の該当箇所へ移動します。列の見出しをクリックすると並べ替えます。</span><span class="l-en">Click a row to open its dictionary senses, in-text glosses and occurrences (KWIC); click the reference of an occurrence to go to the passage. Click a column heading to sort.</span><span class="l-fr">Cliquez sur une ligne pour ouvrir les sens du lexique, les gloses du texte et les occurrences (KWIC) ; cliquez sur la référence d’une occurrence pour aller au passage. Cliquez sur un en-tête de colonne pour trier.</span></li>
+        <li><span class="l-ja">行をクリックすると、辞書の語義・本文中の語釈・用例（KWIC）を開きます。用例の位置をクリックすると、本文の該当箇所へ移動します。列の見出しをクリックすると並べ替えます。件数の見出しの横で〈用例〉に切り替えると、一致した語を本文の順に1行ずつ並べます（<a href="#tut-results">→ 7</a>）。</span><span class="l-en">Click a row to open its dictionary senses, in-text glosses and occurrences (KWIC); click the reference of an occurrence to go to the passage. Click a column heading to sort. Switch to Occurrences, beside the heading with the counts, to list the matching words one per row in text order (<a href="#tut-results">→ 7</a>).</span><span class="l-fr">Cliquez sur une ligne pour ouvrir les sens du lexique, les gloses du texte et les occurrences (KWIC) ; cliquez sur la référence d’une occurrence pour aller au passage. Cliquez sur un en-tête de colonne pour trier. Passez à Occurrences, à côté du titre et des effectifs, pour lister les mots trouvés un par ligne, dans l’ordre du texte (<a href="#tut-results">→ 7</a>).</span></li>
         <li><span class="l-ja">品詞の並びや正規表現は〈単語〉では使えません。〈品詞列〉か〈詳細式〉を選びます。</span><span class="l-en">Word search takes neither POS sequences nor regular expressions: use POS sequence or Query for those.</span><span class="l-fr">La recherche par mot n’accepte ni suites de PdD ni expressions régulières : utilisez Suite de PdD ou Requête.</span></li>
       </ul>
     </section>
@@ -899,23 +1023,26 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
 
     <section class="tut-sec" id="tut-results">
       <h2 class="sec"><span class="tut-n">7</span><span class="l-ja">結果を読む・保存する</span><span class="l-en">Reading and saving results</span><span class="l-fr">Lire et enregistrer les résultats</span></h2>
-      <p><span class="l-ja">〈品詞列〉と〈詳細式〉の結果は、一致した箇所が1件ずつ並びます。1件は3行です。</span><span class="l-en">POS sequence and Query results list one match at a time, in three lines:</span><span class="l-fr">Les résultats des suites et requêtes donnent une occurrence à la fois, sur trois lignes :</span></p>
+      <p><span class="l-ja">〈品詞列〉と〈詳細式〉の結果は、一致した箇所が1件ずつ1行に並びます。左から順に、次のものを示します。</span><span class="l-en">POS sequence and Query results give one match per row. From left to right:</span><span class="l-fr">Les résultats des suites et requêtes donnent une occurrence par ligne. De gauche à droite :</span></p>
       <ol class="tut-steps">
-        <li><span class="l-ja">文書名と § 番号（セグメント）。クリックすると、本文の該当箇所を開きます。</span><span class="l-en">The text and § number (the segment). Click it to open the passage.</span><span class="l-fr">Le texte et le numéro de § (le segment). Cliquez dessus pour ouvrir le passage.</span></li>
-        <li><span class="l-ja">文脈。一致した形態素を強調し、その前後6形態素ずつを示します。離れた形態素の間は「…」で省き、欠損の位置は […] で示します。</span><span class="l-en">The context: matched morphemes are highlighted, with six morphemes on either side. Long stretches between matched morphemes are cut to “…”, and lacunae are shown as […].</span><span class="l-fr">Le contexte : les morphèmes trouvés sont surlignés, avec six morphèmes de part et d’autre. Les longs intervalles entre eux sont abrégés en « … », et les lacunes notées […].</span></li>
-        <li><span class="l-ja">一致した形態素ごとの 語形 · 品詞 · レンマ。</span><span class="l-en">Form · part of speech · lemma of each matched morpheme.</span><span class="l-fr">Forme · partie du discours · lemme de chaque morphème trouvé.</span></li>
+        <li><span class="l-ja">所在：文書名と § 番号（セグメント）。クリックすると、本文の該当箇所を開きます。</span><span class="l-en">The reference: the text and § number (the segment). Click it to open the passage.</span><span class="l-fr">La référence : le texte et le numéro de § (le segment). Cliquez dessus pour ouvrir le passage.</span></li>
+        <li><span class="l-ja">前の文脈：一致の前の5語（語群）。</span><span class="l-en">The left context: the five written words (bound groups) before the match.</span><span class="l-fr">Le contexte gauche : les cinq mots écrits (groupes liés) qui précèdent.</span></li>
+        <li><span class="l-ja">一致：一致した形態素を含む語を、語の途中で切らずに示します。一致した形態素を強調し、その下に品詞タグを添えます（レンマが語形と違うときはレンマも）。一致した形態素どうしが離れているときは間を「…」で省き、欠損の位置は […] で示します。</span><span class="l-en">The match, shown as whole written words: matched morphemes are highlighted, with their part-of-speech tag below (and their lemma when it differs from the form). Long stretches between matched morphemes are cut to “…”, and lacunae are shown as […].</span><span class="l-fr">L’occurrence, en mots écrits entiers : les morphèmes trouvés sont surlignés, avec leur étiquette en dessous (et leur lemme s’il diffère de la forme). Les longs intervalles entre eux sont abrégés en « … », et les lacunes notées […].</span></li>
+        <li><span class="l-ja">後の文脈：一致の後の5語。</span><span class="l-en">The right context: the five words after the match.</span><span class="l-fr">Le contexte droit : les cinq mots qui suivent.</span></li>
       </ol>
       <ul class="tut-notes">
         <li><span class="l-ja">200件ずつ表示し、〈さらに表示〉で続きを出します。一度に取得するのは2,000件までです。</span><span class="l-en">Results appear 200 at a time; “Show more” adds the next ones. At most 2,000 are retrieved.</span><span class="l-fr">Les résultats s’affichent par 200 ; « Afficher plus » ajoute les suivants. Au plus 2 000 sont récupérés.</span></li>
         <li><span class="l-ja">〈CSV で保存〉は、取得したすべての用例を書き出します。列は witness（証本）、segment（セグメント）、forms（語形）、lemmas（レンマ）、pos（品詞）、morpheme_positions（セグメントの中の位置。1から）、reader（本文へのリンク）です。表計算ソフトで開けます。</span><span class="l-en">“Download CSV” saves every retrieved match, with the columns witness, segment, forms, lemmas, pos, morpheme_positions (position in the segment, from 1) and reader (link to the passage). It opens in any spreadsheet program.</span><span class="l-fr">« Télécharger CSV » enregistre toutes les occurrences récupérées, avec les colonnes witness (témoin), segment, forms (formes), lemmas (lemmes), pos, morpheme_positions (position dans le segment, à partir de 1) et reader (lien vers le passage). Il s’ouvre dans tout tableur.</span></li>
-        <li><span class="l-ja">検索方式・式と、文書・品詞の絞り込みは、ページの URL に保存されます。URL をブックマークしたり人に送ったりすると、同じ検索を開けます。</span><span class="l-en">The search type, the query and the text and POS filters are kept in the page URL: bookmark or share it to reopen the same search.</span><span class="l-fr">Le type de recherche, la requête et les filtres (textes, PdD) sont conservés dans l’URL de la page : ajoutez-la à vos favoris ou partagez-la pour rouvrir la même recherche.</span></li>
-        <li><span class="l-ja">〈単語〉の結果はレンマの表です。行をクリックすると語義と用例を開き、列の見出しで並べ替えます。〈CSV で保存〉は、レンマごとの頻度表を書き出します。</span><span class="l-en">Word search gives a table of lemmas: click a row for senses and occurrences, and a heading to sort. Its “Download CSV” saves a frequency table by lemma.</span><span class="l-fr">La recherche par mot donne un tableau de lemmes : cliquez sur une ligne pour les sens et occurrences, sur un en-tête pour trier. Son « Télécharger CSV » enregistre un tableau de fréquences par lemme.</span></li>
+        <li><span class="l-ja">〈単語〉の結果は、既定ではレンマの表（〈レンマ別〉）です。行をクリックすると語義と用例を開き、列の見出しで並べ替えます。一致が1語彙項目だけなら、その行を開いた状態で出します。〈CSV で保存〉は、レンマごとの頻度表を書き出します。</span><span class="l-en">Word search gives a table of lemmas by default (By lemma): click a row for senses and occurrences, and a heading to sort. When a single lemma matches, its row opens by itself. “Download CSV” then saves a frequency table by lemma.</span><span class="l-fr">La recherche par mot donne par défaut un tableau de lemmes (Par lemme) : cliquez sur une ligne pour les sens et occurrences, sur un en-tête pour trier. Si un seul lemme correspond, sa ligne s’ouvre d’elle-même. « Télécharger CSV » enregistre alors un tableau de fréquences par lemme.</span></li>
+        <li><span class="l-ja">件数の見出しの横で〈用例〉に切り替えると、一致したすべての語を、文書の順・本文の順に1行ずつ並べます（所在・前の文脈・語・後の文脈・レンマと品詞）。このときの〈CSV で保存〉は1行1語で、列は witness、segment、form（語形）、lemma（レンマ）、pos（品詞）、left（前の文脈）、group（その語）、right（後の文脈）、reader です。</span><span class="l-en">Switch to Occurrences, beside the heading with the counts, to list every matching word in text order, one per row (reference, left context, word, right context, lemma and part of speech). “Download CSV” then saves one row per word, with the columns witness, segment, form, lemma, pos, left (left context), group (the written word), right (right context) and reader.</span><span class="l-fr">Passez à Occurrences, à côté du titre et des effectifs, pour lister chaque mot trouvé dans l’ordre du texte, un par ligne (référence, contexte gauche, mot, contexte droit, lemme et partie du discours). « Télécharger CSV » enregistre alors une ligne par mot, avec les colonnes witness, segment, form (forme), lemma (lemme), pos, left (contexte gauche), group (le mot écrit), right (contexte droit) et reader.</span></li>
+        <li><span class="l-ja">〈単語〉の件数の下の〈文書別・品詞別の内訳〉を開くと、一致した語の数を文書ごと（1,000語あたりも）と品詞ごとに見られます。</span><span class="l-en">Under the counts of a word search, open “Breakdown by text and part of speech” to see the matches per text (also per 1,000 tokens) and per part of speech.</span><span class="l-fr">Sous les effectifs d’une recherche par mot, ouvrez « Répartition par texte et partie du discours » pour voir les occurrences par texte (aussi pour 1 000 mots) et par partie du discours.</span></li>
+        <li><span class="l-ja">検索方式・式、〈レンマ別〉と〈用例〉のどちらか、〈対象〉、文書・品詞の絞り込みは、ページの URL に保存されます。URL をブックマークしたり人に送ったりすると、同じ検索を開けます。</span><span class="l-en">The search type and query, By lemma or Occurrences, the scope (Search in) and the text and POS filters are kept in the page URL: bookmark or share it to reopen the same search.</span><span class="l-fr">Le type de recherche, la requête, Par lemme ou Occurrences, le périmètre et les filtres (textes, PdD) sont conservés dans l’URL de la page : ajoutez-la à vos favoris ou partagez-la pour rouvrir la même recherche.</span></li>
       </ul>
     </section>
 
     <section class="tut-sec" id="tut-raw">
       <h2 class="sec"><span class="tut-n">8</span><span class="l-ja">全文テキスト（作業用）を探す</span><span class="l-en">Searching the full text (working files)</span><span class="l-fr">Chercher dans le texte intégral (fichiers de travail)</span></h2>
-      <p><span class="l-ja">左の〈全文テキスト（作業用）〉を開くと、ナグ・ハマディ写本 I〜XIII の本文（56文書）を検索に加えられます。選んだ文書だけを読み込みます。どの文書にも注釈を自動で付けてあります（暫定版）。</span><span class="l-en">Open “Full text (working files)” on the left to add the text of Nag Hammadi Codices I–XIII (56 texts) to the search; only the texts you select are loaded. All of them carry automatic annotation (drafts):</span><span class="l-fr">Ouvrez « Texte intégral (fichiers de travail) », à gauche, pour ajouter à la recherche le texte des codex I–XIII de Nag Hammadi (56 textes) ; seuls les textes sélectionnés sont chargés. Tous portent une annotation automatique (brouillons) :</span></p>
+      <p><span class="l-ja">〈対象〉で〈全文テキストも含める〉を選ぶと、ナグ・ハマディ写本 I〜XIII の本文をまとめて読み込み、検索に加えます（読み込みの進み具合は〈対象〉の行に出ます）。人の手で注釈した版がある III,3 と VI,5 は、注釈した版のほうを使います。一部の文書だけを加えるには、左の〈全文テキスト（作業用）〉（56文書）を開いて選びます。選んだ文書だけを読み込みます。どの文書にも注釈を自動で付けてあります（暫定版）。</span><span class="l-en">Choose “Add the full texts” under Search in to load the text of Nag Hammadi Codices I–XIII and add it to the search (the progress shows on the Search in line). For III,3 and VI,5 the hand-annotated editions are used instead. To add only some texts, open “Full text (working files)” on the left (56 texts) and select them: only the texts you select are loaded. All of them carry automatic annotation (drafts):</span><span class="l-fr">Choisissez « Ajouter les textes intégraux » sous Périmètre pour charger le texte des codex I–XIII de Nag Hammadi et l’ajouter à la recherche (la progression s’affiche sur la ligne Périmètre). Pour III,3 et VI,5, ce sont les éditions annotées à la main qui servent. Pour n’ajouter que certains textes, ouvrez « Texte intégral (fichiers de travail) », à gauche (56 textes), et sélectionnez-les : seuls les textes sélectionnés sont chargés. Tous portent une annotation automatique (brouillons) :</span></p>
       <ul class="tut-notes">
         <li><span class="l-ja"><b>自動注釈の暫定版</b>（一覧に「自動注釈（暫定）」と出る56文書）：品詞・レンマを自動で付けてあり、<code>pos</code>・<code>lemma</code> の条件や〈品詞列〉でも探せます。ただし人の目では確かめておらず、品詞を決められなかった語は <code>X</code>（未注）です。結果と数は目安として扱い、本文ビュワーで確かめてください。</span><span class="l-en"><b>Automatic drafts</b> (the 56 texts marked “automatic annotation (draft)” in the list): parts of speech and lemmas were assigned automatically, so <code>pos</code> and <code>lemma</code> conditions and POS sequences work. They have not been checked by hand, and words that could not be resolved are <code>X</code> (unannotated): treat hits and counts as approximate and check them in the reader.</span><span class="l-fr"><b>Brouillons automatiques</b> (les 56 textes marqués « annotation automatique (provisoire) » dans la liste) : parties du discours et lemmes ont été attribués automatiquement ; les conditions <code>pos</code> et <code>lemma</code> et les suites de PdD fonctionnent. Ils n’ont pas été vérifiés, et les mots non résolus valent <code>X</code> (non annoté) : considérez occurrences et effectifs comme indicatifs et vérifiez-les dans la visionneuse.</span></li>
         <li><span class="l-ja">語の区切りは自動または元のファイルによるので、冠詞などが次の語とつながったまま残っている箇所があります（ⲧⲯⲩⲭⲏ など）。語の一部を探すときは、前後を <code>.*</code> で受けます。</span><span class="l-en">Word division is automatic or follows the source files, so an article sometimes stays joined to the next word (ⲧⲯⲩⲭⲏ, etc.). To find part of a word, put <code>.*</code> on both sides.</span><span class="l-fr">La division des mots est automatique ou suit les fichiers sources : un article reste parfois joint au mot suivant (ⲧⲯⲩⲭⲏ, etc.). Pour trouver une partie de mot, mettez <code>.*</code> des deux côtés.</span></li>
@@ -991,7 +1118,7 @@ html[data-mode="light"] .tour .tour-acts .tour-next, html[data-mode="light"] .to
         <li><span class="l-ja">品詞タグは大文字です（<code>pos="n"</code> → <code>pos="N"</code>）。</span><span class="l-en">Tags are upper-case (<code>pos="n"</code> → <code>pos="N"</code>).</span><span class="l-fr">Les étiquettes sont en majuscules (<code>pos="n"</code> → <code>pos="N"</code>).</span></li>
         <li><span class="l-ja">正規表現は値の全体に一致させます（<code>lemma=/ⲛⲟⲩⲧ/</code> → <code>lemma=/ⲛⲟⲩⲧ.*/</code>）。</span><span class="l-en">A pattern must match the whole value (<code>lemma=/ⲛⲟⲩⲧ/</code> → <code>lemma=/ⲛⲟⲩⲧ.*/</code>).</span><span class="l-fr">Un motif doit couvrir toute la valeur (<code>lemma=/ⲛⲟⲩⲧ/</code> → <code>lemma=/ⲛⲟⲩⲧ.*/</code>).</span></li>
         <li><span class="l-ja">語形とレンマを取り違えていないか確かめます。形の変わる語は、レンマで探すと確実です（<a href="#tut-aql">→ 4</a>）。語形には、補った文字の角括弧が入っていることもあります（<a href="#tut-regex">→ 6</a>）。</span><span class="l-en">Check that form and lemma are not mixed up; words that change shape are best searched by lemma (<a href="#tut-aql">→ 4</a>). Forms may also contain brackets around restored letters (<a href="#tut-regex">→ 6</a>).</span><span class="l-fr">Vérifiez que forme et lemme ne sont pas confondus ; les mots qui changent de forme se cherchent mieux par lemme (<a href="#tut-aql">→ 4</a>). Les formes peuvent aussi contenir des crochets de restitution (<a href="#tut-regex">→ 6</a>).</span></li>
-        <li><span class="l-ja">左の〈文書〉と〈品詞〉の絞り込みを確かめます。</span><span class="l-en">Check the Texts and Part of speech filters on the left.</span><span class="l-fr">Vérifiez les filtres Textes et Partie du discours, à gauche.</span></li>
+        <li><span class="l-ja">〈対象〉の行を確かめます。品詞を外していると、その数が出ます（〈すべて戻す〉で戻せます）。探す語が全文テキストにしかないときは、〈全文テキストも含める〉を選びます。</span><span class="l-en">Check the Search in line: it tells you when parts of speech are left out (“Show all” brings them back). If the word only occurs in the full texts, choose “Add the full texts”.</span><span class="l-fr">Vérifiez la ligne Périmètre : elle signale les parties du discours exclues (« Tout rétablir » les rétablit). Si le mot n’apparaît que dans les textes intégraux, choisissez « Ajouter les textes intégraux ».</span></li>
         <li><span class="l-ja">セグメントの境界や欠損をまたぐ並びは見つかりません（<a href="#tut-seq">→ 5</a>）。</span><span class="l-en">Sequences crossing a segment boundary or a lacuna are never found (<a href="#tut-seq">→ 5</a>).</span><span class="l-fr">Une suite qui franchit une limite de segment ou une lacune n’est jamais trouvée (<a href="#tut-seq">→ 5</a>).</span></li>
         <li><span class="l-ja">全文テキスト（自動注釈の暫定版）では、語が分けきれていなかったり品詞が <code>X</code> だったりして、見つからないことがあります（<a href="#tut-raw">→ 8</a>）。</span><span class="l-en">In the full texts (automatic drafts), a word may be left unsplit or tagged <code>X</code> (<a href="#tut-raw">→ 8</a>).</span><span class="l-fr">Dans les textes intégraux (brouillons automatiques), un mot peut rester non divisé ou valoir <code>X</code> (<a href="#tut-raw">→ 8</a>).</span></li>
       </ul>
@@ -1036,15 +1163,32 @@ const xmlId = el => el.getAttributeNS(XMLNS, "id") || el.getAttribute("xml:id") 
 /* ---------- UI 言語 ---------- */
 const UL = () => { const l = H.getAttribute("data-lang"); return l === "en" || l === "fr" ? l : "ja"; };
 const I18N = {
-  kindWord: {ja:"単語", en:"Word", fr:"Mot"},
-  kindPos:  {ja:"品詞列", en:"POS sequence", fr:"Suite de PdD"},
-  kindAql:  {ja:"詳細式", en:"Query", fr:"Requête"},
   phPos:    {ja:"品詞を順番に入力（例: ART N / PREP ART N）", en:"POS tags in order (e.g. ART N / PREP ART N)", fr:"Étiquettes dans l’ordre (ex. ART N / PREP ART N)"},
   phAql:    {ja:'例: pos="ART" . pos="N" / lemma=/.*ⲛⲟⲩⲧ.*/', en:'e.g. pos="ART" . pos="N" / lemma=/.*ⲛⲟⲩⲧ.*/', fr:'ex. pos="ART" . pos="N" / lemma=/.*ⲛⲟⲩⲧ.*/'},
-  hintWord: {ja:"品詞の順序や正規表現を使う場合は、検索方式を「品詞列」または「詳細式」に切り替えてください。", en:"For ordered POS tags or regex, choose POS sequence or Query.", fr:"Pour les suites de PdD ou les expressions régulières, choisissez Suite de PdD ou Requête."},
   hintPos:  {ja:"形態素の品詞タグを空白で区切ります。例: ART N は冠詞の直後に名詞が続く用例。", en:"Separate morpheme POS tags with spaces. ART N finds an article immediately followed by a noun.", fr:"Séparez les étiquettes par des espaces. ART N trouve un article immédiatement suivi d’un nom."},
   hintAql:  {ja:'例: pos="ART" .1,3 pos="N"（冠詞の1〜3形態素後に名詞）。書き方は下の「検索式の書き方・例」と〈チュートリアル〉にあります。', en:'e.g. pos="ART" .1,3 pos="N" (a noun 1–3 morphemes after an article). See the syntax help below and the Tutorial.', fr:'Ex. pos="ART" .1,3 pos="N" (un nom 1 à 3 morphèmes après un article). Voir l’aide ci-dessous et le Tutoriel.'},
-  seqPrompt:{ja:"品詞列または詳細式を入力してください。下の例をクリックして検索することもできます。", en:"Enter a POS sequence or query, or click an example in the syntax help.", fr:"Saisissez une suite ou une requête, ou cliquez sur un exemple dans l’aide."},
+  seqPrompt:{ja:"品詞列または詳細式を入力してください（上の例を押しても検索できます）。", en:"Enter a POS sequence or a query, or press one of the examples above.", fr:"Saisissez une suite ou une requête, ou appuyez sur l’un des exemples ci-dessus."},
+  exLab:    {ja:"例:", en:"Try:", fr:"Essayez :"},
+  exPre:    {ja:"前方一致・レンマ", en:"begins with, lemma", fr:"commence par, lemme"},
+  /* 〈対象〉（renderScopeBars）と〈絞り込み〉 */
+  scLab:    {ja:"対象", en:"Search in", fr:"Périmètre"},
+  scAnn:    {ja:"人の手で\u200b注釈した版", en:"Hand-annotated editions", fr:"Éditions annotées à la main"},
+  scAll:    {ja:"全文テキストも\u200b含める", en:"Add the full texts", fr:"Ajouter les textes intégraux"},
+  scCount:  {ja:(d,n)=>d+" 文書 · "+n+" 語", en:(d,n)=>d+" text"+(d==="1"?"":"s")+" · "+n+" tokens", fr:(d,n)=>d+" texte"+(d==="1"?"":"s")+" · "+n+" occurrences"},
+  scLoading:{ja:(a,n)=>"読み込み中… "+a+" / "+n+" 文書", en:(a,n)=>"loading… "+a+" of "+n+" texts", fr:(a,n)=>"chargement… "+a+" sur "+n+" textes"},
+  scCustom: {ja:(w,n)=>"選んだ範囲 <b>"+w+"</b> 証本 · <b>"+n+"</b> 語", en:(w,n)=>"Your selection: <b>"+w+"</b> witness"+(w==="1"?"":"es")+" · <b>"+n+"</b> tokens", fr:(w,n)=>"Votre sélection : <b>"+w+"</b> témoin"+(w==="1"?"":"s")+" · <b>"+n+"</b> occurrences"},
+  scPos:    {ja:n=>"品詞 <b>"+n+"</b> 個を除外中", en:n=>"<b>"+n+"</b> part"+(n==="1"?"":"s")+" of speech left out", fr:n=>"<b>"+n+"</b> partie"+(n==="1"?"":"s")+" du discours exclue"+(n==="1"?"":"s")},
+  scPosReset:{ja:"すべて戻す", en:"Show all", fr:"Tout rétablir"},
+  filters:  {ja:"絞り込み", en:"Filters", fr:"Filtres"},
+  filtersN: {ja:n=>"絞り込み（"+n+" 件が有効）", en:n=>"Filters ("+n+" active)", fr:n=>"Filtres ("+n+" actifs)"},
+  /* 結果の見出し・表示の切替・内訳 */
+  nTok:     {ja:n=>n+" 語", en:n=>n+" token"+(n==="1"?"":"s"), fr:n=>n+" occurrence"+(n==="1"?"":"s")},
+  ofScope:  {ja:p=>"対象の "+p+"%", en:p=>p+"% of the scope", fr:p=>p+" % du périmètre"},
+  listLab:  {ja:"表示", en:"Show", fr:"Affichage"},
+  listLem:  {ja:"レンマ別", en:"By lemma", fr:"Par lemme"},
+  listHits: {ja:"用例", en:"Occurrences", fr:"Occurrences"},
+  qsSum:    {ja:"文書別・品詞別の内訳", en:"Breakdown by text and part of speech", fr:"Répartition par texte et partie du discours"},
+  more:     {ja:"詳しく", en:"More", fr:"En savoir plus"},
   /* チュートリアル（右のパネルと、検索結果からの案内）と操作案内のボタン */
   tryIt:    {ja:"試す", en:"Try", fr:"Essayer"},
   tourNext: {ja:"次へ", en:"Next", fr:"Suivant"},
@@ -1067,8 +1211,7 @@ const I18N = {
   rawTotal: {ja:(d,n)=>d+" 文書 · "+n+" 語", en:(d,n)=>d+" texts · "+n+" tokens", fr:(d,n)=>d+" textes · "+n+" occurrences"},
   rawOn:    {ja:(a,d)=>d+" 文書中 "+a+" 文書を選択中", en:(a,d)=>a+" of "+d+" texts selected", fr:(a,d)=>a+" texte"+(a==="1"?"":"s")+" sur "+d+" sélectionné"+(a==="1"?"":"s")},
   rawBusy:  {ja:n=>n+" 文書を読み込み中…", en:n=>"Loading "+n+" text"+(n==="1"?"":"s")+"…", fr:n=>"Chargement de "+n+" texte"+(n==="1"?"":"s")+"…"},
-  allLoading:{ja:(a,n)=>"全文書を対象にするため、全文テキストを読み込んでいます… "+a+" / "+n+" 文書", en:(a,n)=>"Loading the full texts to search all documents… "+a+" of "+n, fr:(a,n)=>"Chargement des textes intégraux pour chercher dans tous les documents… "+a+" sur "+n},
-  allFail:  {ja:n=>n+" 文書を読み込めませんでした。左の〈全文テキスト（作業用）〉で選び直すと再試行します。", en:n=>n+" text"+(n==="1"?"":"s")+" could not be loaded. Select them again under “Full text” on the left to retry.", fr:n=>n+" texte"+(n==="1"?"":"s")+" n’ont pas pu être chargés. Resélectionnez-les sous « Texte intégral » à gauche pour réessayer."},
+  allFail:  {ja:n=>n+" 文書を読み込めませんでした（〈全文テキストも含める〉をもう一度押すと再試行）", en:n=>n+" text"+(n==="1"?"":"s")+" could not be loaded (choose “Add the full texts” again to retry)", fr:n=>n+" texte"+(n==="1"?"":"s")+" n’ont pas pu être chargés (choisissez à nouveau « Ajouter les textes intégraux » pour réessayer)"},
   dLex:     {ja:"辞書の項目", en:"Lexicon entry", fr:"Entrée du lexique"},
   rawFail:  {ja:"読み込めませんでした（選び直すと再試行）", en:"could not be loaded (select again to retry)", fr:"chargement impossible (resélectionnez pour réessayer)"},
   rawDup:   {ja:"注釈つきの版が上にあります", en:"annotated edition listed above", fr:"édition annotée ci-dessus"},
@@ -1080,25 +1223,17 @@ const I18N = {
   rawNote:  {ja:n=>"未注釈の本文（"+n+" 証本）を含みます。これらの文書では品詞がすべて「未注」、レンマは語形のままです。語形で検索してください（単語検索の「語形」、詳細式の tok）。",
              en:n=>"Includes unannotated text ("+n+" witness"+(n==="1"?"":"es")+"). In these texts every part of speech is “unannotated” and the lemma is simply the word form: search by form (“form” in word search, tok in a query).",
              fr:n=>"Comprend du texte non annoté ("+n+" témoin"+(n==="1"?"":"s")+"). Dans ces textes, la partie du discours est toujours « non annoté » et le lemme est la forme elle-même : cherchez par forme (« forme » en recherche par mot, tok dans une requête)."},
-  rawNoteD: {ja:n=>"自動注釈の暫定版（"+n+" 証本）を含みます。語群・品詞・レンマ（一部の文書は語義も）は自動で付けたもので、人の目で確かめていません（未判定の語は品詞「未注」）。数値と用例は目安として扱ってください。",
-             en:n=>"Includes automatically annotated drafts ("+n+" witness"+(n==="1"?"":"es")+"). Their bound groups, parts of speech and lemmata (and, in some texts, glosses) were assigned automatically and have not been checked by hand (unresolved words are “unannotated”). Treat counts and hits as approximate.",
-             fr:n=>"Comprend des brouillons annotés automatiquement ("+n+" témoin"+(n==="1"?"":"s")+"). Leurs groupes, parties du discours et lemmes (et, dans certains textes, les gloses) ont été attribués automatiquement et n’ont pas été vérifiés (les mots non résolus sont « non annoté »). Les chiffres et occurrences sont indicatifs."},
+  rawNoteD: {ja:n=>"自動注釈の暫定版（"+n+" 証本）を含みます。品詞・レンマは人の目で確かめていないので、数と用例は目安として見てください。",
+             en:n=>"Includes automatic drafts ("+n+" witness"+(n==="1"?"":"es")+"): their parts of speech and lemmata have not been checked by hand, so treat counts and hits as approximate.",
+             fr:n=>"Comprend des brouillons automatiques ("+n+" témoin"+(n==="1"?"":"s")+") : parties du discours et lemmes non vérifiés à la main ; chiffres et occurrences sont indicatifs."},
   rawDupNote:{ja:s=>s+" は、注釈つきの版と全文テキストの版の両方が選ばれています。同じ本文を二重に数えます。",
              en:s=>s+": both the annotated edition and the full-text version are selected, so the same text is counted twice.",
              fr:s=>s+" : l’édition annotée et la version du texte intégral sont toutes deux sélectionnées ; le même texte est compté deux fois."},
   noReader: {ja:"この文書を表示するビュワーはまだありません", en:"There is no reader for this text yet", fr:"Pas encore de visionneuse pour ce texte"},
   gapT:     {ja:"欠損", en:"lacuna", fr:"lacune"},
   ph:       {ja:"レンマ・語形・語義で検索（例: ⲛⲟⲩⲧⲉ / ⲯⲩⲭⲏ / soul / 魂）", en:"Search by lemma, form or meaning (e.g. ⲛⲟⲩⲧⲉ / ⲯⲩⲭⲏ / soul / 魂)", fr:"Lemme, forme ou sens (ex. ⲛⲟⲩⲧⲉ / ⲯⲩⲭⲏ / âme / 魂)"},
-  part:     {ja:"部分一致", en:"contains", fr:"contient"},
-  pre:      {ja:"前方一致", en:"begins with", fr:"commence par"},
-  ex:       {ja:"完全一致", en:"exact", fr:"exact"},
   only:     {ja:"のみ", en:"only", fr:"seul"},
   planned:  {ja:"準備中", en:"in preparation", fr:"en préparation"},
-  scope:    {ja:(w,n)=>"対象: "+w+" 証本 · 延べ "+n+" 語", en:(w,n)=>"Scope: "+w+" witness"+(w==="1"?"":"es")+" · "+n+" tokens", fr:(w,n)=>"Périmètre : "+w+" témoin"+(w==="1"?"":"s")+" · "+n+" occurrences"},
-  // 〈対象〉の行のボタン（setScope）
-  ftInclude:{ja:n=>"全文テキスト（作業用・"+n+" 文書）も含める", en:n=>"Include the full texts (working files, "+n+" texts)", fr:n=>"Inclure le texte intégral (fichiers de travail, "+n+" textes)"},
-  ftAll:    {ja:"全文テキスト（作業用）をすべて含める", en:"Include all the full texts", fr:"Inclure tout le texte intégral"},
-  ftOnly:   {ja:"人の手で注釈した版だけにする", en:"Only the hand-annotated editions", fr:"Seulement les éditions annotées à la main"},
   // 注釈つきの本文の無い証本（エウグノストスの V,1 は III,3 と対応づけた枠だけ）。本文が〈全文テキスト（作業用）〉にあればそれを案内する
   noText:   {ja:"注釈なし", en:"no annotation", fr:"sans annotation"},
   noTextRaw:{ja:s=>"注釈なし（本文は〈全文テキスト（作業用）〉の "+s+" で検索できます）",
@@ -1124,12 +1259,8 @@ const I18N = {
   noGloss:  {ja:"（語義未登録）", en:"(no gloss yet)", fr:"(sens non saisi)"},
   showMore: {ja:n=>"さらに表示（残り "+n+" 件）", en:n=>"Show more ("+n+" left)", fr:n=>"Afficher plus ("+n+" restants)"},
   none:     {ja:q=>"「"+q+"」に一致するレンマはありません。", en:q=>"No lemma matches “"+q+"”.", fr:q=>"Aucun lemme ne correspond à « "+q+" »."},
-  noneHint: {ja:"一致方法を「部分一致」に、対象に「語義」を含めると見つかることがあります。", en:"Try “contains” and include “meaning”.", fr:"Essayez « contient » et cochez « sens »."},
+  noneHint: {ja:"〈部分一致〉にする、〈探す項目〉に〈語義〉を含める、〈対象〉に全文テキストを含める、のどれかで見つかることがあります。", en:"Try “contains”, tick “meaning” under Match in, or add the full texts to the search.", fr:"Essayez « contient », cochez « sens » sous Chercher dans, ou ajoutez les textes intégraux."},
   /* 検索語の統計（〈検索〉の結果の上に表示。コーパス全体の統計は〈統計〉ビュー） */
-  stQuery:  {ja:q=>"「"+q+"」の統計", en:q=>"Statistics for “"+q+"”", fr:q=>"Statistiques pour « "+q+" »"},
-  sumHit:   {ja:(l,t,p)=>"一致したレンマ <b>"+l+"</b> · 一致した語 <b>"+t+"</b>（対象範囲の "+p+"%）",
-             en:(l,t,p)=>"Matching lemmas <b>"+l+"</b> · matching tokens <b>"+t+"</b> ("+p+"% of scope)",
-             fr:(l,t,p)=>"Lemmes trouvés <b>"+l+"</b> · occurrences <b>"+t+"</b> ("+p+" % du périmètre)"},
   byDoc:    {ja:"文書別", en:"By witness", fr:"Par témoin"},
   byPos:    {ja:"品詞別", en:"By part of speech", fr:"Par partie du discours"},
   hWit:     {ja:"証本", en:"Witness", fr:"Témoin"},
@@ -1142,7 +1273,6 @@ const I18N = {
   total:    {ja:"計", en:"Total", fr:"Total"},
   other:    {ja:"その他", en:"Other", fr:"Autres"},
   /* 〈統計〉ビュー（旧 stats.html を統合）。各セクションの文言は SECTIONS の中に L3() で書いてある */
-  scopePos: {ja:n=>" · 品詞の絞り込み中（"+n+" 語を集計）", en:n=>" · POS filter on ("+n+" tokens counted)", fr:n=>" · filtre par PdD actif ("+n+" occurrences comptées)"},
   nWit:     {ja:n=>n+" 証本", en:n=>n+" witness"+(n==="1"?"":"es"), fr:n=>n+" témoin"+(n==="1"?"":"s")},
   svFrom:   {ja:s=>"集計対象 "+s, en:s=>"counted from "+s, fr:s=>"périmètre : "+s},
   svOpen:   {ja:"このレンマを検索", en:"Search this lemma", fr:"Rechercher ce lemme"},
@@ -1159,7 +1289,6 @@ const I18N = {
   dWGloss:  {ja:"本文中の語釈（その箇所での意味）", en:"In-text glosses (meaning in that passage)", fr:"Gloses du texte (sens dans le passage)"},
   dForms:   {ja:"語形", en:"Forms", fr:"Formes"},
   dIType:   {ja:"活用型", en:"Inflection", fr:"Flexion"},
-  dITypeNA: {ja:"未付与（辞書の <iType> または本文の @msd を付与すると表示されます）", en:"Not yet annotated (add <iType> to the lexicon or @msd to the text)", fr:"Pas encore annoté (ajouter <iType> au lexique ou @msd au texte)"},
   dCdo:     {ja:"Coptic Dictionary Online の項目", en:"Coptic Dictionary Online entry", fr:"Entrée du Coptic Dictionary Online"},
   dKwic:    {ja:n=>"用例（"+n+" 件）", en:n=>"Occurrences ("+n+")", fr:n=>"Occurrences ("+n+")"},
   dAllK:    {ja:n=>"すべての用例を表示（"+n+" 件）", en:n=>"Show all "+n+" occurrences", fr:n=>"Afficher les "+n+" occurrences"},
@@ -1266,8 +1395,8 @@ const ST = {
   wits: [],            // {i, id, label, short, doc, segs:[{id, n, tokens:[tokIdx], breaks:[欠損の位置]}], groups:[[tokIdx] | GAP], ntok, nseg, pages, lines, gaps:Map(reason → 件数)}
                        //  読み込んだ順に並ぶ（i はこの配列での番号）。表示の順はカタログの順＝witOrder()
   lazyQueue: Promise.resolve(),   // 未注釈の本文の読み込みと、それに続く選択の変更を、押した順に1つずつ処理する
-  scopeAll: "",        // "pending": ?scope=all で開き、全文テキストを読み込んでいる間（URL は scope=all のまま）
-  progress: null,      // ?scope=all の読み込みの進み具合 {done, total, failed}（終われば null）
+  scopeAll: "",        // "pending": 〈全文テキストも含める〉（?scope=all）で、全文テキストを読み込んでいる間（URL は scope=all のまま）
+  progress: null,      // その読み込みの進み具合 {done, total}（終われば null）
   toks: [],            // {w, s, g, form, lemma, pos, grc, msd, ana, gl, key}
   groups: new Map(),   // key(lemma\tpos) → {key, lemma, pos, toks:[], ents:[], amb, wgl:Map, grc, itypes:[], gsearch:[]}
   lex: new Map(),      // lemma → [entry]
@@ -1276,8 +1405,12 @@ const ST = {
   sel: new Set(),      // 選択中の証本 ID
   posOff: new Set(),   // 除外する品詞
   sort: {k:"n", d:-1},
-  open: new Set(),
+  open: new Set(),     // 詳細を開いたレンマ（key）
+  shut: new Set(),     // 自動で開いた詳細（一致したレンマが1つだけのとき）を、利用者が閉じたレンマ
   allK: new Set(),
+  list: "lemma",       // 〈単語〉の結果の表示: "lemma"（レンマ別の表）| "hits"（用例。URL の list=hits）
+  qsOpen: false,       // 一致した語の内訳（#statSec の <details>）を開いているか
+  failed: 0,           // 〈全文テキストも含める〉で読み込めなかった文書の数（〈対象〉に出す）
   limit: 200,
   ready: false,
   rows: [], N: 0
@@ -1434,7 +1567,7 @@ function fetchLazy(docs){
   return Promise.all(docs.map(d => {
     d.state = "loading";
     return fetchXML(d.xml, "no-cache").then(x => { d.fetched = x; }, e => { d.state = "error"; console.warn("search: " + e.message); })
-      .then(() => { if(ST.progress){ ST.progress.done++; if(d.state === "error") ST.progress.failed++; renderProgress(); } });
+      .then(() => { if(ST.progress){ ST.progress.done++; renderScopeBars(); } });
   }));
 }
 /* 取得できた本文をカタログの順に取り込む。1つでも取り込んだら true */
@@ -1465,45 +1598,87 @@ function useLazy(docs, apply){
   }).catch(e => { console.error(e); render(); });
 }
 
-/* ---------- 全文書（?scope=all）----------
-   HOME と辞書のページの検索窓は search.html?q=…&scope=all を開く。注釈つきの版（既定の選択）に加えて、〈全文テキスト（作業用）〉の
-   文書をすべて選んだ状態にする（〈すべて選択〉と同じく、注釈つきの版が選ばれている証本 III,3・VI,5 は二重に数えないよう除く）。
-   全文テキストは合わせて約 28 MB（gzip で約 2 MB）で、読み込みの進み具合を #allProg に出す。w= があるときは w= を優先する。
+/* ---------- 〈対象〉：人の手で注釈した版（既定）／全文テキストも含める（?scope=all）----------
+   HOME と辞書のページの検索窓は search.html?q=…&scope=all を開く。〈全文テキストも含める〉は、注釈つきの版（既定の選択）に
+   〈全文テキスト（作業用）〉の文書をすべて加えた状態にする（注釈つきの版がある証本 III,3・VI,5 は二重に数えないよう除く）。
+   全文テキストは合わせて約 28 MB（gzip で約 2 MB）で、読み込みの進み具合は〈対象〉の行に出す。w= があるときは w= を優先する。
    選択が「全文書」のままなら、URL には w= の長い一覧ではなく scope=all と書く（isAllScope）。 */
 function wantAllScope(){
   const p = new URLSearchParams(location.search);
   return p.get("scope") === "all" && !p.has("w") && !p.has("doc");
 }
-function loadAllScope(){
-  const docs = lazyDocs().filter(lazyBulk).filter(d => d.state !== "loaded");
-  if(!docs.length){ ST.scopeAll = ""; render(); return; }
-  ST.progress = {done: 0, total: docs.length, failed: 0};
-  $("#rawBox").open = true;
-  renderProgress();
+const fullDocs = () => lazyDocs().filter(d => !overlapOf(d));      // 〈全文テキストも含める〉で加える文書
+const annDefault = () => { ST.sel.clear(); eagerWits().forEach(w => ST.sel.add(w.id)); };
+let scopeGen = 0;          // 読み込みの途中で〈人の手で注釈した版〉に戻したら、読み込み後に全文テキストを選ばない
+function scopeAll(){
+  const gen = ++scopeGen, docs = fullDocs(), need = docs.filter(d => d.state !== "loaded");
+  ST.failed = 0;
+  ST.scopeAll = "pending";
+  ST.progress = need.length ? {done: 0, total: need.length} : null;
+  renderScopeBars(); writeURL();                            // 読み込みの間に再読み込みしても全文テキストを含めたままに（scope=all）
   useLazy(docs, ds => {
-    lazyOn(ds);
-    const failed = ST.progress ? ST.progress.failed : 0;
+    if(gen !== scopeGen) return;
+    annDefault(); lazyOn(ds);
+    ST.failed = docs.length - ds.length;
     ST.scopeAll = ""; ST.progress = null;
-    renderProgress(failed);
   });
 }
-function renderProgress(failed){
-  const box = $("#allProg"), P = ST.progress;
-  if(P){
-    box.hidden = false;
-    box.innerHTML = '<span>' + esc(t("allLoading", fmt(P.done), fmt(P.total))) + '</span><progress max="' + P.total + '" value="' + P.done + '"></progress>';
-  } else if(failed){
-    box.hidden = false; box.textContent = t("allFail", fmt(failed));
-  } else { box.hidden = true; box.textContent = ""; }
+function scopeAnn(){
+  const gen = ++scopeGen;
+  ST.failed = 0; ST.scopeAll = ""; ST.progress = null;
+  renderScopeBars();
+  useLazy([], () => { if(gen === scopeGen) annDefault(); });
 }
 /* 選択が「全文書」（注釈つきの全証本と、二重にならない全文テキストすべて。すべて読み込み済み）と同じか */
 function isAllScope(){
   if(ST.scopeAll === "pending") return true;
   const eager = eagerWits();
   if(!eager.length || !eager.every(w => ST.sel.has(w.id))) return false;
-  const lazy = lazyDocs().filter(d => { const o = overlapOf(d); return !(o && ST.sel.has(o.id)); });
+  const lazy = fullDocs();
   if(!lazy.length || !lazy.every(d => d.state === "loaded" && d.wits.length && d.wits.every(w => ST.sel.has(w.id)))) return false;
   return ST.sel.size === eager.length + lazy.reduce((a, d) => a + d.wits.length, 0);
+}
+/* el の中身を html に替える（前と同じなら何もしない）。入力のたびの描画で書き直すと、キーボードで操作している人のフォーカスが外れるため。
+   中にフォーカスがあったときは、同じ data-k の要素（なくなっていれば選ばれているラジオボタン、それもなければ最初の操作できる要素）へ戻す */
+function setHTML(el, html){
+  if(el._h === html) return;
+  const f = document.activeElement, k = f && f !== el && el.contains(f) ? (f.dataset && f.dataset.k) || "" : null;
+  el.innerHTML = html; el._h = html;
+  if(k === null) return;
+  const n = (k && el.querySelector('[data-k="' + k + '"]')) || el.querySelector("input:checked") || el.querySelector("input, button, summary, a");
+  if(n) n.focus({preventScroll:true});
+}
+/* 〈対象〉の行（〈検索〉の #scope、〈統計〉の #scopeStats）。左欄（狭い画面では〈絞り込み〉）で文書を選び替えたときは、
+   どちらのボタンも選ばれていない状態にして、選んだ範囲の証本と語の数を出す。品詞を除いているときはその数と〈すべて戻す〉、
+   全文テキストの読み込み中は進み具合、読み込めなかった文書があればその数を添える。〈絞り込み〉ボタンは狭い画面だけに出る（CSS） */
+function scopeHTML(id){
+  const P = ST.progress, ntok = ws => ws.reduce((a, w) => a + w.ntok, 0);
+  const ann = ST.docs.filter(d => !d.lazy && d.wits.some(w => w.ntok)), full = fullDocs();
+  const annN = ntok(eagerWits());
+  const fullN = annN + full.reduce((a, d) => a + (d.state === "loaded" ? ntok(d.wits) : d.ntok0), 0);
+  const all = isAllScope(), def = !all && selParam() === null, custom = !all && !def;
+  const opt = (k, on, lab, sub) => '<label><input type="radio" name="' + id + '-r" value="' + k + '" data-k="' + k + '"' + (on ? " checked" : "") +
+    '><span>' + esc(lab) + '<small>' + esc(sub) + '</small></span></label>';
+  const notes = [];
+  if(P) notes.push('<span>' + esc(t("scLoading", fmt(Math.min(P.done, P.total)), fmt(P.total))) + '</span><progress max="' + P.total +
+    '" value="' + Math.min(P.done, P.total) + '"></progress>');
+  else if(custom){ const sel = witOrder().filter(w => ST.sel.has(w.id) && w.ntok); notes.push('<span>' + t("scCustom", fmt(sel.length), fmt(ntok(sel))) + '</span>'); }
+  if(ST.posOff.size) notes.push('<span>' + t("scPos", fmt(ST.posOff.size)) + '</span><button type="button" class="lnk" data-k="pos-reset">' + esc(t("scPosReset")) + '</button>');
+  if(ST.failed && !P && !all) notes.push('<span class="sc-fail">' + esc(t("allFail", fmt(ST.failed))) + '</span>');
+  const nf = (custom ? 1 : 0) + (ST.posOff.size ? 1 : 0);
+  return '<span class="sc-lab" id="' + id + '-lab">' + esc(t("scLab")) + '</span>' +
+    '<button type="button" class="filt-btn" data-k="filters" aria-controls="side" aria-expanded="' + filtersOpen() + '"' +
+      (nf ? ' aria-label="' + esc(t("filtersN", fmt(nf))) + '"' : "") + '>' + FILT_ICON + esc(t("filters")) + (nf ? '<b aria-hidden="true">' + nf + '</b>' : "") + '</button>' +
+    '<div class="seg" role="radiogroup" aria-labelledby="' + id + '-lab">' +
+      opt("ann", def, t("scAnn"), t("scCount", fmt(ann.length), fmt(annN))) +
+      (full.length ? opt("all", all, t("scAll"), t("scCount", fmt(ann.length + full.length), fmt(fullN))) : "") + '</div>' +
+    '<span class="sc-note">' + notes.join("") + '</span>';
+}
+const FILT_ICON = '<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M4.5 8h7M7 12.5h2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>';
+function renderScopeBars(){
+  if(!ST.ready) return;
+  setHTML($("#scope"), scopeHTML("sc"));
+  setHTML($("#scopeStats"), scopeHTML("scs"));
 }
 /* URL に選択を書く: 全文書なら scope=all、既定（注釈つきの全証本）なら書かない、ほかは w= */
 function setSelParam(p){
@@ -1526,11 +1701,9 @@ async function load(){
     readURL();
     if(lazyDocs().some(d => d.wits.some(w => ST.sel.has(w.id)))) $("#rawBox").open = true;
     ST.ready = true;
-    const all = wantAllScope();
-    if(all) ST.scopeAll = "pending";
+    if(wantAllScope()) scopeAll();    // 全文テキストを読み込み始める（読み込みの間も URL は scope=all のまま。進み具合は〈対象〉に出す）
     render();
     gotoHash();
-    if(all) loadAllScope();
     // 初めて開いたときは、操作案内への誘い（#tourHint）だけを出す。案内そのものは自動では開かない（検索結果を覆わないように）
     if(ST.view === "search" && !ST.guide && !tourSeen()) $("#tourHint").hidden = false;
   }catch(e){
@@ -1555,6 +1728,16 @@ function gotoHash(){
   scrollTo(0, 0);       // ブラウザーが #tut-… へ移るときにページ全体も送ってしまうので戻す（呼ぶのは開いたときと読み込み後だけ）
 }
 
+/* ---------- 検索方式（URL の kind=）と〈単語〉の一致（m=）：どちらも区切りボタン（ラジオボタン）----------  */
+const radioVal = name => (document.querySelector('input[name="' + name + '"]:checked') || {}).value;
+const setRadio = (name, v) => { const i = document.querySelector('input[name="' + name + '"][value="' + v + '"]'); if(i) i.checked = true; };
+const kindNow = () => radioVal("kind") || "word";
+const setKind = v => setRadio("kind", ["word", "pos", "aql"].includes(v) ? v : "word");
+const modeNow = () => radioVal("mode") || "part";
+const setMode = v => setRadio("mode", ["part", "pre", "ex"].includes(v) ? v : "part");
+/* 〈単語〉の探す項目（f=。f語形 lレンマ g語義） */
+const setFields = f => { $("#fForm").checked = f.includes("f"); $("#fLemma").checked = f.includes("l"); $("#fGloss").checked = f.includes("g"); };
+
 /* ---------- URL ---------- */
 function readURL(){
   const p = new URLSearchParams(location.search);
@@ -1564,13 +1747,13 @@ function readURL(){
   // ?w=（空）は「どの証本も選んでいない」状態の復元。知らない ID だけが並ぶ古いリンクは、既定（全文書）に戻す
   if(p.has("w") && (w.length || !p.get("w"))) w.forEach(x => ST.sel.add(x));
   else if(d) d.wits.forEach(x => ST.sel.add(x.id));       // 旧URL ?doc=… との互換
-  else eagerWits().forEach(x => ST.sel.add(x.id));        // 既定: 注釈つきの全文書（未注釈の本文は選んだときだけ）
+  else eagerWits().forEach(x => ST.sel.add(x.id));        // 既定: 人の手で注釈した版（全文テキストは〈対象〉か左の一覧で選んだときだけ）
   (p.get("xpos") || "").split(",").filter(Boolean).forEach(x => ST.posOff.add(x));
   if(p.get("q")) $("#q").value = p.get("q");
-  if(["word","pos","aql"].includes(p.get("kind"))) $("#queryKind").value = p.get("kind");
-  if(["part","pre","ex"].includes(p.get("m"))) $("#mode").value = p.get("m");
-  const f = p.get("f");
-  if(f !== null){ $("#fForm").checked = f.includes("f"); $("#fLemma").checked = f.includes("l"); $("#fGloss").checked = f.includes("g"); }
+  if(["word","pos","aql"].includes(p.get("kind"))) setKind(p.get("kind"));
+  if(["part","pre","ex"].includes(p.get("m"))) setMode(p.get("m"));
+  if(p.get("f") !== null) setFields(p.get("f"));
+  if(p.get("list") === "hits") ST.list = "hits";
 }
 /* URL の w=：選択が既定（注釈つきの全証本）と同じなら書かない（null） */
 function selParam(){
@@ -1582,10 +1765,12 @@ function writeURL(){
   if(ST.view === "stats") p.set("view", "stats");
   else if(ST.guide) p.set("view", "tutorial");          // チュートリアルのパネルを開いた〈検索〉
   const q = $("#q").value.trim(); if(q) p.set("q", q);
-  if($("#queryKind").value !== "word") p.set("kind", $("#queryKind").value);
-  if($("#mode").value !== "part") p.set("m", $("#mode").value);
+  const kind = kindNow();
+  if(kind !== "word") p.set("kind", kind);
+  if(modeNow() !== "part") p.set("m", modeNow());
   const f = ($("#fForm").checked ? "f" : "") + ($("#fLemma").checked ? "l" : "") + ($("#fGloss").checked ? "g" : "");
   if(f !== "flg") p.set("f", f);
+  if(kind === "word" && q && ST.list === "hits") p.set("list", "hits");   // 〈用例〉の表示
   setSelParam(p);
   if(ST.posOff.size) p.set("xpos", [...ST.posOff].join(","));
   const s = p.toString();
@@ -1612,7 +1797,7 @@ function matcher(q, mode){
   };
 }
 function compute(){
-  const q = $("#q").value.trim(), mode = $("#mode").value;
+  const q = $("#q").value.trim(), mode = modeNow();
   const fF = $("#fForm").checked, fL = $("#fLemma").checked, fG = $("#fGloss").checked;
   const wits = witOrder().filter(w => ST.sel.has(w.id) && w.ntok);
   const N = wits.reduce((a, w) => a + w.ntok, 0);
@@ -1731,57 +1916,98 @@ function queryErrorText(error){
   return (error.position != null ? t("ePos", fmt(error.position + 1)) : "") + text;
 }
 function applyQueryControls(){
-  const kind = $("#queryKind").value, advanced = kind !== "word";
+  const kind = kindNow(), advanced = kind !== "word";
   const q = $("#q");
   q.placeholder = t(kind === "pos" ? "phPos" : kind === "aql" ? "phAql" : "ph");
   q.setAttribute("aria-label", q.placeholder);
-  $("#queryHint").textContent = t(kind === "pos" ? "hintPos" : kind === "aql" ? "hintAql" : "hintWord");
+  const hint = $("#queryHint");                            // 品詞列・詳細式の書き方（〈単語〉では出さない）
+  hint.textContent = advanced ? t(kind === "pos" ? "hintPos" : "hintAql") : "";
+  hint.hidden = !advanced;
   const how = $("#howTo"), sec = kind === "pos" ? "tut-pos" : kind === "aql" ? "tut-aql" : "tut-word";   // 「使い方」は検索方式の節へ
   how.dataset.tut = sec; how.href = "?view=tutorial#" + sec;
   $("#lexicalOptions").hidden = advanced;
   $("#queryHelp").hidden = !advanced;
-  $("#lx").parentElement.hidden = advanced;
-  $("#sequenceResults").hidden = !advanced;
   $("#queryError").hidden = true;
   q.removeAttribute("aria-invalid");
+  renderExamples();
+}
+/* 検索欄が空のときに出す例（押すとその例で検索する）。足すときは、既定の対象（人の手で注釈した版）で1件以上一致することを確かめる。
+   単語の例の m・f は一致と探す項目（省略時は 部分一致・すべて）、note は例に添える説明（I18N のキー） */
+const EXAMPLES = {
+  word: [{q:"ⲛⲟⲩⲧⲉ"}, {q:() => L3("父", "father", "père")}, {q:"ⲡⲛⲉⲩⲙⲁ"}, {q:"ⲙⲛⲧ", m:"pre", f:"l", note:"exPre"}],
+  pos:  [{q:"ART N"}, {q:"PREP ART N"}, {q:"ART N ADJ"}],
+  aql:  [{q:'pos="V" . lemma="ⲉⲃⲟⲗ"'}, {q:'lemma=/.*ⲛⲟⲩⲧ.*/'}, {q:'pos="ART" .1,3 pos="N"'}]
+};
+const exQuery = ex => typeof ex.q === "function" ? ex.q() : ex.q;
+function renderExamples(){
+  const box = $("#examples"), kind = kindNow(), list = $("#q").value.trim() ? null : EXAMPLES[kind];
+  box.hidden = !list;
+  setHTML(box, !list ? "" : '<span>' + esc(t("exLab")) + '</span>' + list.map((ex, i) =>
+    '<button type="button" data-k="ex' + i + '" data-ex="' + i + '"' + (kind === "word" ? "" : ' class="code"') + '>' +
+      (kind === "word" ? '<span class="cop">' + esc(exQuery(ex)) + '</span>' : esc(exQuery(ex))) +
+      (ex.note ? ' <small>' + esc(t(ex.note)) + '</small>' : "") + '</button>').join(""));
+}
+function runExample(ex){
+  clearTimeout(qt); resetSequenceSearch();
+  $("#q").value = exQuery(ex);
+  if(kindNow() === "word"){ setMode(ex.m || "part"); setFields(ex.f || "flg"); }
+  ST.limit = 200;
+  render();
+  $("#listHead").focus({preventScroll:true});              // 押した例は消えるので、フォーカスは結果の見出しへ（入力欄だと携帯でキーボードが出る）
 }
 /* 一致なし・エラーのときに添える、チュートリアルの「うまくいかないとき」へのリンク（クリックはページ内で処理。下の「操作」） */
 const troubleLink = () => '<a href="?view=tutorial#tut-trouble" data-tut="tut-trouble">' + esc(t("helpLink")) + '</a>';
 /* セグメント内の <w> は ST.toks 上で連続して並ぶ（parseText）。セグメント内の位置（0始まり）は 通し番号 − 先頭の通し番号 */
 const segPos = (seg, i) => i - seg.tokens[0];
-/* 用例の文脈：一致した形態素それぞれの前後 PAD 個。範囲が重なる・隣り合うものはつなぎ、
-   離れているもの（距離を大きく取った式）は間を「…」で省く。1用例の表示量は式の長さだけで決まる */
-function sequenceContext(match){
-  const PAD = 6;
-  const tk = ST.toks[match.tokens[0]], wit = ST.wits[tk.w], seg = wit.segs[tk.s], n = seg.tokens.length;
-  const marked = new Set(match.tokens), spans = [], gaps = new Set(seg.breaks);
-  const gap = '<span class="gapmark" title="' + esc(t("gapT")) + '">[…]</span>';      // 欠損（<gap>）のある位置
-  match.tokens.forEach(i => {                              // match.tokens は本文の順
-    const p = segPos(seg, i), from = Math.max(0, p - PAD), to = Math.min(n, p + PAD + 1);
-    const last = spans[spans.length - 1];
-    if(last && from <= last[1]) last[1] = Math.max(last[1], to); else spans.push([from, to]);
-  });
-  const html = spans.map(([from, to]) => {
-    let previous = null;
-    return seg.tokens.slice(from, to).map((i, k) => {
-      const token = ST.toks[i];
-      const separator = previous === null ? "" : previous.g === token.g ? "" : " ";
-      previous = token;
-      const form = esc(token.form);
-      return separator + (gaps.has(from + k) ? gap + " " : "") + (marked.has(i) ? "<mark>" + form + "</mark>" : form);
-    }).join("") + (to === n && gaps.has(n) ? " " + gap : "");
-  }).join(" … ");
-  return {wit, seg, html:(spans[0][0] ? "… " : "") + html + (spans[spans.length - 1][1] < n ? " …" : "")};
+/* 用例の1行（KWIC）：所在｜前の文脈｜一致｜後の文脈｜注記（extra。省略すると列を作らない）。どれも HTML で渡す。
+   語の詳細の用例・〈単語〉の〈用例〉・品詞列と詳細式の結果で共通（狭い画面では、所在と注記が上の段、文脈が下の段。CSS） */
+const kwRow = (loc, left, mid, right, extra) => '<tr><td class="loc">' + loc + '</td><td class="lc"><span class="cop">' + left + '</span></td>' +
+  '<td class="kc cop">' + mid + '</td><td class="rc cop">' + right + '</td>' + (extra == null ? "" : '<td class="kx">' + extra + '</td>') + '</tr>';
+const KW_PAD = 5;          // 用例の前後に出す語群の数
+const kwSide = (wit, from, step) => {
+  const out = [];
+  for(let k = from; k >= 0 && k < wit.groups.length && out.length < KW_PAD; k += step) out.push(groupText(wit, k));
+  return (step < 0 ? out.reverse() : out).join(" ");
+};
+/* 1つの語（ST.toks の番号 i）の用例。一致した形態素を太字に、それを含む語群を真ん中に出す */
+function tokenKwic(i, extra){
+  const tk = ST.toks[i], wit = ST.wits[tk.w], seg = wit.segs[tk.s];
+  const mid = wit.groups[tk.g].map(j => j === i ? "<b>" + esc(ST.toks[j].form) + "</b>" : esc(ST.toks[j].form)).join("");
+  return kwRow(locLink(wit, seg, esc(wit.short) + " §" + esc(seg.n || seg.id)), esc(kwSide(wit, tk.g - 1, -1)), mid, esc(kwSide(wit, tk.g + 1, 1)), extra);
 }
+/* 品詞列・詳細式の用例の1行。一致は、最初と最後の形態素を含む語群まで広げて示し（語の途中で切らない）、一致した形態素の下に
+   品詞タグを添える（レンマが語形と違うときはレンマも）。一致した形態素どうしが遠いとき（距離を大きく取った式）は、
+   一致を含まない語群が FAR を超えて続くところを「…」で省く。用例の大きさは式の長さだけで決まる */
+function sequenceRow(match){
+  const FAR = 4, toks = match.tokens;                     // match.tokens は本文の順
+  const first = ST.toks[toks[0]], wit = ST.wits[first.w], seg = wit.segs[first.s];
+  const g0 = first.g, g1 = ST.toks[toks[toks.length - 1]].g;
+  const marked = new Set(toks), need = new Set(toks.map(i => ST.toks[i].g));
+  const mk = i => {
+    const tk = ST.toks[i], lem = norm(tk.lemma) !== norm(tk.form);
+    return '<span class="mk" title="' + esc(tk.form + " · " + posName(tk.pos) + (lem ? " · " + tk.lemma : "")) + '"><mark>' + esc(tk.form) +
+      '</mark><small>' + esc(tk.pos) + (lem ? ' <span class="cop">' + esc(tk.lemma) + '</span>' : "") + '</small></span>';
+  };
+  const parts = [];
+  for(let gi = g0; gi <= g1; gi++){
+    if(!need.has(gi)){
+      let gj = gi; while(gj <= g1 && !need.has(gj)) gj++;   // 一致を含まない語群の並び [gi, gj)
+      if(gj - gi > FAR){ parts.push('<span class="gapmark">…</span>'); gi = gj - 1; continue; }
+    }
+    const g = wit.groups[gi];
+    parts.push(g === GAP ? '<span class="gapmark" title="' + esc(t("gapT")) + '">[…]</span>' : g.map(i => marked.has(i) ? mk(i) : esc(ST.toks[i].form)).join(""));
+  }
+  return kwRow(locLink(wit, seg, esc(wit.short) + " §" + esc(seg.n || seg.id)), esc(kwSide(wit, g0 - 1, -1)), parts.join(" "), esc(kwSide(wit, g1 + 1, 1)));
+}
+const csvButton = () => '<button type="button" class="lnk" id="csvBtn" data-k="csv">' + esc(t("csv")) + '</button>';
 function renderSequences(){
   LAST = null;
-  const query = $("#q").value.trim(), kind = $("#queryKind").value;
+  const query = $("#q").value.trim(), kind = kindNow();
   const wits = witOrder().filter(w => ST.sel.has(w.id) && w.ntok);
-  setScope($("#scope"), wits.length ? t("scope", fmt(wits.length), fmt(wits.reduce((n,w) => n + w.ntok, 0))) : "");
   $("#statSec").innerHTML = ""; $("#more").innerHTML = "";
   const box = $("#sequenceResults"), head = $("#listHead");
   const say = text => { const el = $("#sequenceStatus"); if(el.textContent !== text) el.textContent = text; };   // 読み上げ用の一行（件数・状態）
-  head.textContent = t("listHit");
+  head.textContent = t("listHit"); setHTML($("#resTools"), "");
   box.setAttribute("aria-busy", "false");
   if(wits.length && !QS.worker){ try{ sequenceWorker(); }catch(e){} }   // 最初の検索を待たせないよう、Worker を先に起こして本文を渡しておく
   if(!query || !wits.length){
@@ -1803,34 +2029,20 @@ function renderSequences(){
   const {matches, truncated} = QS.result;
   const count = t("nSeq", fmt(matches.length) + (truncated ? "+" : ""));
   say(matches.length ? count : t("seqNone"));
-  head.innerHTML = esc(t("listHit")) + ' <small>' + esc(count) + '</small>' +
-    (matches.length ? '<span class="right"><button type="button" class="lnk" id="csvBtn">' + esc(t("csv")) + '</button></span>' : "");
+  head.innerHTML = esc(t("listHit")) + ' <small>' + esc(count) + '</small>';
+  setHTML($("#resTools"), matches.length ? csvButton() : "");
   box.innerHTML = (truncated ? '<p class="notice">' + esc(t("seqCap")) + '</p>' : "") +
-    (matches.length ? '<ol class="sequence-list">' + matches.slice(0, ST.limit).map(match => {
-      const ctx = sequenceContext(match);
-      return '<li class="sequence-hit">' + locLink(ctx.wit, ctx.seg, esc(witName(ctx.wit)) + ' §' + esc(ctx.seg.n || ctx.seg.id)) +
-        '<p class="sequence-context cop">' + ctx.html +
-        '</p><div class="sequence-annotations">' + match.tokens.map(i => { const tk = ST.toks[i];
-          return '<span><span class="cop">' + esc(tk.form) + '</span> · <code>' + esc(tk.pos) + '</code> · <span class="cop">' + esc(tk.lemma) + '</span></span>';
-        }).join("") + '</div></li>';
-    }).join("") + '</ol>' : '<p class="empty">' + esc(t("seqNone")) + " " + troubleLink() + '</p>');
+    (matches.length ? '<table class="kw"><tbody>' + matches.slice(0, ST.limit).map(sequenceRow).join("") + '</tbody></table>'
+      : '<p class="empty">' + esc(t("seqNone")) + " " + troubleLink() + '</p>');
   if(matches.length > ST.limit) $("#more").innerHTML = '<button type="button" class="btn" id="moreBtn">' + esc(t("showMore", fmt(matches.length - ST.limit))) + '</button>';
 }
 function sequenceCSV(){
   if(QS.status !== "ready" || !QS.result) return;
-  const cell = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const lines = [["witness","segment","forms","lemmas","pos","morpheme_positions","reader"]];
-  QS.result.matches.forEach(match => {
+  saveCSV([["witness","segment","forms","lemmas","pos","morpheme_positions","reader"], ...QS.result.matches.map(match => {
     const tokens = match.tokens.map(i => ST.toks[i]), tk = tokens[0], wit = ST.wits[tk.w], seg = wit.segs[tk.s];
-    lines.push([wit.id, seg.id, tokens.map(x => x.form).join(" "), tokens.map(x => x.lemma).join(" "),
-      tokens.map(x => x.pos).join(" "), match.tokens.map(i => segPos(seg, i) + 1).join(" "),
-      // CSV だけで開けるよう、本文リンクは絶対 URL で出す（ビュワーのない未注釈の本文は空欄）
-      readerHref(wit, seg) ? new URL(readerHref(wit, seg), location.href).href : ""]);
-  });
-  const blob = new Blob(["\ufeff" + lines.map(line => line.map(cell).join(",")).join("\r\n")], {type:"text/csv;charset=utf-8"});
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sheneset-morphemes.csv";
-  document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    return [wit.id, seg.id, tokens.map(x => x.form).join(" "), tokens.map(x => x.lemma).join(" "),
+      tokens.map(x => x.pos).join(" "), match.tokens.map(i => segPos(seg, i) + 1).join(" "), absReader(wit, seg)];
+  })], "sheneset-morphemes.csv");
 }
 
 /* ---------- 表示 ---------- */
@@ -1865,36 +2077,6 @@ const lazySelected = d => d.state === "loaded" && d.wits.length > 0 && d.wits.ev
 const lazyBulk = d => { const o = overlapOf(d); return !(o && ST.sel.has(o.id)); };
 const lazyOn = docs => docs.forEach(d => d.wits.forEach(w => ST.sel.add(w.id)));
 const lazyOff = docs => docs.forEach(d => d.wits.forEach(w => ST.sel.delete(w.id)));
-/* 結果の上の〈対象〉の行（el）に text を書き、全文テキスト（作業用）を選んでいなければ〈…も含める〉、一部だけなら〈すべて含める〉、
-   すべて選んでいて注釈つきの版も選んでいれば〈人の手で注釈した版だけにする〉のボタンを添える（左の〈すべて選択〉〈解除〉と同じ働き）。
-   件数が少ないときに、対象が注釈つきの版だけだと分かり、その場で広げられるように。読み込みの途中は出さない。
-   ボタンを押したあとの書き直しでは、フォーカスを新しいボタンに移す（キーボードで操作している人が場所を見失わないように） */
-function setScope(el, text){
-  const refocus = el.contains(document.activeElement);
-  el.textContent = text;
-  const bulk = lazyDocs().filter(lazyBulk);
-  if(!text || !bulk.length || ST.scopeAll === "pending" || ST.progress) return;
-  const on = bulk.filter(d => d.wits.some(w => ST.sel.has(w.id))).length;
-  const key = !on ? "ftInclude" : on < bulk.length ? "ftAll" : eagerWits().some(w => ST.sel.has(w.id)) ? "ftOnly" : "";
-  if(!key) return;
-  const b = document.createElement("button");
-  b.type = "button"; b.className = "lnk";
-  b.textContent = t(key, fmt(bulk.length));
-  b.addEventListener("click", key === "ftOnly" ? () => useLazy([], () => lazyOff(lazyDocs())) : scopeAddFull);
-  el.append(" · ", b);
-  if(refocus) b.focus({preventScroll:true});
-}
-/* 全文テキスト（作業用）をすべて選ぶ。読み込みの進み具合は ?scope=all と同じく #allProg に出す（読み込みの間にもう一度押されても何もしない） */
-function scopeAddFull(){
-  if(ST.progress) return;
-  const docs = lazyDocs().filter(lazyBulk), need = docs.filter(d => d.state !== "loaded");
-  if(need.length){ ST.progress = {done: 0, total: need.length, failed: 0}; renderProgress(); }
-  useLazy(docs, ds => {
-    lazyOn(ds);
-    const failed = ST.progress ? ST.progress.failed : 0;
-    ST.progress = null; renderProgress(failed);
-  });
-}
 function renderRaw(){
   const docs = lazyDocs(), box = $("#rawBox");
   box.hidden = !docs.length;
@@ -1977,11 +2159,11 @@ function renderSide(){
     '<span class="ct">' + fmt(n) + '</span></label></li>').join("");
 }
 
-/* 検索語があるときだけ、一致した語の統計（証本別・品詞別）を結果の上に出す。コーパス全体の統計は〈統計〉ビューへ */
-function renderStats(R){
+/* 検索語に一致した語があるときだけ、その内訳（証本別・品詞別）を結果の見出しの下に畳んで出す（ST.qsOpen で開いたまま）。
+   件数は結果の見出しに出す。コーパス全体の統計は〈統計〉ビューへ */
+function renderStats(R, hitTok){
   const sec = $("#statSec");
-  if(!R.wits.length || !R.q){ sec.innerHTML = ""; return; }
-  const hitTok = R.rows.reduce((a, r) => a + r.n, 0);
+  if(!R.wits.length || !R.q || !R.rows.length){ setHTML(sec, ""); return; }
   const posCnt = new Map();
   R.rows.forEach(r => posCnt.set(r.g.pos, (posCnt.get(r.g.pos) || 0) + r.n));
   const posArr = [...posCnt.entries()].sort((a, b) => b[1] - a[1]);
@@ -1995,15 +2177,14 @@ function renderStats(R){
 
   const per = R.wits.map(w => { const n = R.rows.reduce((a, r) => a + (r.byWit[w.id] || 0), 0); return {w, n, pm: w.ntok ? n / w.ntok * 1000 : 0}; });
   const max = Math.max(0, ...per.map(x => x.pm));
-  const head = t("stQuery", R.q);
-  const line = t("sumHit", fmt(R.rows.length), fmt(hitTok), pct(hitTok, R.N));
   const docTbl = '<div><h3>' + esc(t("byDoc")) + '</h3><table class="st"><thead><tr><th>' + esc(t("hWit")) + '</th><th class="num">' + esc(t("hHit")) +
     '</th><th class="num">' + esc(t("hTok")) + '</th><th class="num" title="' + esc(t("cRelT")) + '">' + esc(t("hPer")) + '</th><th></th></tr></thead><tbody>' +
     per.map(x => '<tr><td>' + esc(witName(x.w)) + '</td><td class="num">' + fmt(x.n) + '</td><td class="num">' + fmt(x.w.ntok) +
       '</td><td class="num">' + x.pm.toFixed(1) + '</td><td class="barc">' + bar(x.pm, max) + '</td></tr>').join("") +
     (per.length > 1 ? '</tbody><tfoot><tr><td>' + esc(t("total")) + '</td><td class="num">' + fmt(hitTok) + '</td><td class="num">' + fmt(R.N) +
       '</td><td class="num">' + perMille(hitTok, R.N) + '</td><td></td></tr></tfoot>' : '</tbody>') + '</table></div>';
-  sec.innerHTML = '<h2 class="sec">' + esc(head) + '</h2><p class="sumline">' + line + '</p><div class="statgrid">' + docTbl + posTbl + '</div>';
+  setHTML(sec, '<details class="qstats"' + (ST.qsOpen ? " open" : "") + '><summary data-k="qs">' + esc(t("qsSum")) + '</summary>' +
+    '<div class="statgrid">' + docTbl + posTbl + '</div></details>');
 }
 function witName(w){
   const d = w.doc, L = UL();
@@ -2025,51 +2206,55 @@ function sortRows(R){
     return c * d || b.n - a.n || (a.g.ck < b.g.ck ? -1 : a.g.ck > b.g.ck ? 1 : 0);
   });
 }
+/* 活用型の列は、どれかの行に活用型があるときだけ出す。cls は列の印（幅 640px 以下では c-it・c-fm・c-rel・c-w を隠す。CSS） */
+const hasIType = R => R.rows.some(r => r.g.itypes.length || r.g.msd.size);
 function cols(R){
   const many = R.wits.length > 6;
   const c = [
-    {k:"lemma", lab:t("cLemma")}, {k:"pos", lab:t("cPos")}, {k:"gloss", lab:t("cGloss")},
-    {k:null, lab:t("cIType"), title:t("iTypeT")}, {k:null, lab:t("cForms")},
-    {k:"n", lab:t("cFreq"), num:true}, {k:"n", lab:t("cRel"), num:true, title:t("cRelT"), noSortMark:true}
+    {k:"lemma", lab:t("cLemma"), cls:"c-lem"}, {k:"pos", lab:t("cPos"), cls:"c-pos"}, {k:"gloss", lab:t("cGloss"), cls:"c-gl"},
+    ...(hasIType(R) ? [{k:null, lab:t("cIType"), title:t("iTypeT"), cls:"c-it"}] : []), {k:null, lab:t("cForms"), cls:"c-fm"},
+    {k:"n", lab:t("cFreq"), num:true, cls:"c-n"}, {k:"n", lab:t("cRel"), num:true, title:t("cRelT"), noSortMark:true, cls:"c-rel"}
   ];
-  if(many || R.wits.length < 2){ if(many) c.push({k:"dist", lab:t("cDist"), num:true}); }
-  else R.wits.forEach(w => c.push({k:"w:" + w.id, lab:w.short, num:true, title:witName(w)}));
+  if(many || R.wits.length < 2){ if(many) c.push({k:"dist", lab:t("cDist"), num:true, cls:"c-w"}); }
+  else R.wits.forEach(w => c.push({k:"w:" + w.id, lab:w.short, num:true, title:witName(w), cls:"c-w"}));
   return c;
 }
+/* 詳細を開いているか。一致したレンマが1つだけのときは、閉じていない限り開く */
+const rowOpen = (r, R) => ST.open.has(r.g.key) || (!!R.q && R.rows.length === 1 && !ST.shut.has(r.g.key));
 function renderTable(R){
   const C = cols(R);
   $("#lx thead").innerHTML = '<tr>' + C.map(c => {
     const s = c.k && !c.noSortMark && ST.sort.k === c.k ? (ST.sort.d > 0 ? "ascending" : "descending") : null;
     const lab = esc(c.lab);
-    return '<th' + (c.num ? ' class="num"' : "") + (s ? ' aria-sort="' + s + '"' : "") + (c.title ? ' title="' + esc(c.title) + '"' : "") + '>' +
+    return '<th class="' + c.cls + (c.num ? ' num' : "") + '"' + (s ? ' aria-sort="' + s + '"' : "") + (c.title ? ' title="' + esc(c.title) + '"' : "") + '>' +
       (c.k ? '<button type="button" data-sort="' + esc(c.k) + '">' + lab + '</button>' : lab) + '</th>';
   }).join("") + '</tr>';
   const ctxL = {m: R.q && $("#fLemma").checked ? R.m : null, kind:"word"};
   const ctxF = {m: R.q && $("#fForm").checked ? R.m : null, kind:"word"};
   const qG = R.q && $("#fGloss").checked ? R.q : "";
-  const many = R.wits.length > 6;
+  const many = R.wits.length > 6, it = hasIType(R);
   const shown = R.rows.slice(0, ST.limit);
   $("#lx tbody").innerHTML = shown.map(r => {
-    const g = r.g, open = ST.open.has(g.key);
+    const g = r.g, open = rowOpen(r, R);
     const fs = [...r.forms.entries()].sort((a, b) => b[1] - a[1]);
     const formsH = fs.slice(0, 4).map(([f, n]) => '<span class="cop">' + hl(f, r, ctxF) + '</span><small>' + n + '</small>').join(", ") +
       (fs.length > 4 ? ' <span class="more">+' + (fs.length - 4) + '</span>' : "");
     const gtxt = glossText(g);
-    const it = g.itypes.length ? g.itypes.join(", ") : g.msd.size ? [...g.msd.keys()].slice(0, 3).join(", ") : "—";
+    const itH = !it ? "" : '<td class="it c-it">' + esc(g.itypes.length ? g.itypes.join(", ") : g.msd.size ? [...g.msd.keys()].slice(0, 3).join(", ") : "—") + '</td>';
     let tail = "";
-    if(many) tail = '<td class="num dist">' + r.nWit + '/' + R.wits.length + '</td>';
+    if(many) tail = '<td class="num dist c-w">' + r.nWit + '/' + R.wits.length + '</td>';
     else if(R.wits.length > 1) tail = R.wits.map(w => { const n = r.byWit[w.id] || 0;
-      return '<td class="num' + (n ? "" : " zero") + '">' + (n ? fmt(n) : "·") + '</td>'; }).join("");
+      return '<td class="num c-w' + (n ? "" : " zero") + '">' + (n ? fmt(n) : "·") + '</td>'; }).join("");
     return '<tr class="row' + (open ? " open" : "") + '" data-key="' + esc(g.key) + '" tabindex="0" aria-expanded="' + open + '">' +
       '<td class="lem"><span class="tw" aria-hidden="true">' + (open ? "▾" : "▸") + '</span><span class="cop">' + hl(g.lemma, r, ctxL) + '</span>' +
         (g.grc ? '<span class="grc" title="' + esc(t("grcT")) + '">grc</span>' : "") + '</td>' +
       '<td class="pos" title="' + esc(g.pos) + '">' + esc(posName(g.pos)) + '</td>' +
       '<td class="gl">' + (gtxt ? markGloss(gtxt, qG) : '<span class="amb">' + esc(t("noGloss")) + '</span>') +
         (g.amb ? ' <span class="amb" title="' + esc(t("ambT")) + '">*</span>' : "") + '</td>' +
-      '<td class="it">' + esc(it) + '</td>' +
-      '<td class="fm">' + formsH + '</td>' +
+      itH +
+      '<td class="fm c-fm">' + formsH + '</td>' +
       '<td class="num">' + fmt(r.n) + (r.partial ? '<span class="partial">/' + fmt(r.all) + '</span>' : "") + '</td>' +
-      '<td class="num">' + perMille(r.n, R.N) + '</td>' + tail + '</tr>' +
+      '<td class="num c-rel">' + perMille(r.n, R.N) + '</td>' + tail + '</tr>' +
       (open ? '<tr class="detail"><td colspan="' + C.length + '">' + detail(r, R) + '</td></tr>' : "");
   }).join("");
   const left = R.rows.length - shown.length;
@@ -2088,9 +2273,9 @@ function readerHref(wit, seg){
 }
 /* 用例の所在（証本と § 番号）。ビュワーがあればリンク、なければ文字だけ。label は HTML として渡す */
 function locLink(wit, seg, label){
-  const href = readerHref(wit, seg);
-  return href ? '<a href="' + esc(href) + '" title="' + esc(t("dToText")) + '">' + label + '</a>'
-    : '<span class="noreader" title="' + esc(t("noReader")) + '">' + label + '</span>';
+  const href = readerHref(wit, seg), name = witName(wit) + " — ";
+  return href ? '<a href="' + esc(href) + '" title="' + esc(name + t("dToText")) + '">' + label + '</a>'
+    : '<span class="noreader" title="' + esc(name + t("noReader")) + '">' + label + '</span>';
 }
 function detail(r, R){
   const g = r.g, L = UL();
@@ -2111,27 +2296,30 @@ function detail(r, R){
   const forms = '<p class="sense">' + fs.map(([f, n]) => '<span class="cop">' + esc(f) + '</span> <span class="n">' + n + '</span>').join(", ") + '</p>' +
     (r.partial ? '<p class="sense"><span class="u">' + esc(t("dPartial", fmt(r.n), fmt(r.all))) + '</span></p>' : "");
   const itH = g.itypes.length ? esc(g.itypes.join(", "))
-    : g.msd.size ? [...g.msd.entries()].map(([m, n]) => esc(m) + ' <span class="n">' + n + '</span>').join(", ")
-    : '<span class="u">' + esc(t("dITypeNA")) + '</span>';
+    : g.msd.size ? [...g.msd.entries()].map(([m, n]) => esc(m) + ' <span class="n">' + n + '</span>').join(", ") : "";
 
   const all = ST.allK.has(g.key), lim = all ? r.hits.length : 25;
-  const kw = r.hits.slice(0, lim).map(i => {
-    const tk = ST.toks[i], wit = ST.wits[tk.w], seg = wit.segs[tk.s];
-    const left = [], right = [];
-    for(let k = tk.g - 1; k >= 0 && left.length < 5; k--) left.unshift(groupText(wit, k));
-    for(let k = tk.g + 1; k < wit.groups.length && right.length < 5; k++) right.push(groupText(wit, k));
-    const mid = wit.groups[tk.g].map(j => j === i ? "<b>" + esc(ST.toks[j].form) + "</b>" : esc(ST.toks[j].form)).join("");
-    return '<tr><td class="loc">' + locLink(wit, seg, esc(wit.short) + ' §' + esc(seg.n)) + '</td>' +
-      '<td class="lc"><span class="cop">' + esc(left.join(" ")) + '</span></td>' +
-      '<td class="kc cop">' + mid + '</td>' +
-      '<td class="rc cop">' + esc(right.join(" ")) + '</td></tr>';
-  }).join("");
+  const kw = r.hits.slice(0, lim).map(i => tokenKwic(i)).join("");
   return '<div class="dgrid">' +
     '<div><h4>' + esc(t("dSenses")) + '</h4>' + senses + wgl + '</div>' +
-    '<div><h4>' + esc(t("dForms")) + '</h4>' + forms + '<h4>' + esc(t("dIType")) + '</h4><p class="sense">' + itH + '</p></div>' +
+    '<div><h4>' + esc(t("dForms")) + '</h4>' + forms + (itH ? '<h4>' + esc(t("dIType")) + '</h4><p class="sense">' + itH + '</p>' : "") + '</div>' +
     '<div class="kwic"><h4>' + esc(t("dKwic", fmt(r.hits.length))) + '</h4><table class="kw"><tbody>' + kw + '</tbody></table>' +
     (r.hits.length > lim ? '<p class="morebar"><button type="button" class="btn" data-allk="' + esc(g.key) + '">' + esc(t("dAllK", fmt(r.hits.length))) + '</button></p>' : "") +
     '</div></div>';
+}
+
+/* 〈単語〉の〈用例〉の表示（URL の list=hits）：一致したすべての語を、カタログの順・本文の順に並べる。右端にレンマと品詞 */
+function hitTokens(R){
+  const at = new Map(witOrder().map((w, k) => [w.i, k]));
+  return R.rows.flatMap(r => r.hits).sort((a, b) => at.get(ST.toks[a].w) - at.get(ST.toks[b].w) || a - b);
+}
+function renderHits(R){
+  const all = hitTokens(R), shown = all.slice(0, ST.limit);
+  $("#hitList").innerHTML = '<table class="kw"><tbody>' + shown.map(i => { const tk = ST.toks[i];
+    return tokenKwic(i, '<span class="cop">' + esc(tk.lemma) + '</span> <code title="' + esc(posName(tk.pos)) + '">' + esc(tk.pos) + '</code>'); }).join("") +
+    '</tbody></table>';
+  const left = all.length - shown.length;
+  $("#more").innerHTML = left > 0 ? '<button type="button" class="btn" id="moreBtn">' + esc(t("showMore", fmt(left))) + '</button>' : "";
 }
 
 /* ══════════════════════════════════════════════════════════════════════════
@@ -2408,11 +2596,10 @@ document.addEventListener("click", e => {
 /* ---------- 描画 ---------- */
 function renderStatsView(){
   const st = computeStats();
-  const box = $("#sections"), toc = $("#toc"), scope = $("#scopeStats"), L = UL();
+  const box = $("#sections"), toc = $("#toc"), L = UL();
   if(!st.wits.length){
     // 左の選択に左右されないセクション（写本全体の比較）だけは出す
     const always = SECTIONS.filter(s => s.always);
-    scope.textContent = "";
     toc.innerHTML = always.map(s => '<a href="#sec-' + s.id + '">' + esc(s[L] || s.ja) + '</a>').join("");
     box.innerHTML = '<p class="empty">' + esc(t("noSel")) + '</p>' + always.map(s => {
       const sub = s.sub ? s.sub(st) : "";
@@ -2421,8 +2608,6 @@ function renderStatsView(){
     }).join("");
     return;
   }
-  setScope(scope, t("scope", fmt(st.wits.filter(w => w.ntok).length), fmt(st.all)) +
-    (ST.posOff.size ? t("scopePos", fmt(st.tokens)) : ""));
   const keys = new Set(st.wits.map(w => w.doc.key));
   const secs = SECTIONS.filter(s => !s.docs || s.docs.some(k => keys.has(k)));
   toc.innerHTML = secs.map(s => '<a href="#sec-' + s.id + '">' + esc(s[L] || s.ja) + '</a>').join("");
@@ -2458,7 +2643,7 @@ function setView(v){
   if(v !== ST.view){
     // タブより下にいたら、表示を替える前にタブの位置まで戻す。長い表示（統計）から短い表示に替えると、
     // ブラウザーは縮んだ分だけ位置を詰め、あとで結果が出て伸びたときに元の深い位置へ戻してしまうため
-    const top = underBar($(".viewbar"));
+    const top = underBar($(".s-head"));
     if(scrollY > top) scrollTo(0, top);
   }
   ST.view = v;
@@ -2537,19 +2722,15 @@ function setGuideW(w, save){
 function tryExample(d, query){
   const kind = ["word", "pos", "aql"].includes(d.kind) ? d.kind : "aql";
   clearTimeout(qt); resetSequenceSearch();
-  $("#queryKind").value = kind; $("#q").value = query;
-  if(kind === "word"){                                     // 単語検索の例は、一致と対象も例のとおりにする（既定は 部分一致・すべて）
-    const f = d.f || "flg";
-    $("#mode").value = ["part", "pre", "ex"].includes(d.m) ? d.m : "part";
-    $("#fForm").checked = f.includes("f"); $("#fLemma").checked = f.includes("l"); $("#fGloss").checked = f.includes("g");
-  }
+  setKind(kind); $("#q").value = query;
+  if(kind === "word"){ setMode(d.m); setFields(d.f || "flg"); }   // 単語検索の例は、一致と探す項目も例のとおりにする（既定は 部分一致・すべて）
   ST.limit = 200;
   const raw = d.raw ? rawDoc(d.raw) : null;               // 全文テキストの文書の例：読み込んで選択に加える（読み込み後に検索し直す）
   if(raw && !lazySelected(raw)){ $("#rawBox").open = true; useLazy([raw], lazyOn); }
   const narrow = !guideWide() && guideShown();
   if(narrow) closeGuide(false);                            // 狭い画面では、パネルを閉じて結果を見せる（また開くと読んでいた位置へ）
   setView("search");
-  scrollTo(0, underBar($(".query-kind")));                // 式と結果が見える位置へ（広い画面ではパネルは開いたまま）
+  scrollTo(0, underBar($(".qtop")));                      // 式と結果が見える位置へ（広い画面ではパネルは開いたまま）
   if(narrow) $("#listHead").focus({preventScroll:true});   // 押したボタンはパネルごと隠れたので、フォーカスは結果の見出しへ（入力欄だと携帯でキーボードが出る）
 }
 
@@ -2583,17 +2764,28 @@ function renderGuide(){
 }
 
 let LAST = null;
+/* 〈単語〉の結果の表示の切替（レンマ別／用例）。検索語があるときだけ出す */
+const listSeg = () => '<div class="seg sm" role="radiogroup" aria-label="' + esc(t("listLab")) + '">' +
+  [["lemma", "listLem"], ["hits", "listHits"]].map(([v, k]) => '<label><input type="radio" name="list" value="' + v + '" data-k="' + v + '"' +
+    (ST.list === v ? " checked" : "") + '><span>' + esc(t(k)) + '</span></label>').join("") + '</div>';
 function render(){
   if(!ST.ready) return;
   applyQueryControls();
+  renderScopeBars();
+  // 全文テキスト（暫定版）を含むときの注意。〈検索〉では、チュートリアルの説明へのリンクを添える
   const warn = rawWarning();
-  ["#rawWarn", "#rawWarnStats"].forEach(s => { const el = $(s); el.textContent = warn; el.hidden = !warn; });
+  setHTML($("#rawWarn"), warn ? esc(warn) + ' <a href="?view=tutorial#tut-raw" data-tut="tut-raw" data-k="more">' + esc(t("more")) + '</a>' : "");
+  setHTML($("#rawWarnStats"), esc(warn));
+  $("#rawWarn").hidden = $("#rawWarnStats").hidden = !warn;
   if(ST.view === "stats"){
     if(QS.status === "pending") resetSequenceSearch();
     renderSide(); renderStatsView(); writeURL(); return;
   }
   if(guideShown()) renderGuide();                          // 表示言語が変わったときのため（品詞名）
-  if($("#queryKind").value !== "word"){
+  const kind = kindNow();
+  $("#sequenceResults").hidden = kind === "word";
+  if(kind !== "word"){
+    $(".tblwrap").hidden = $("#hitList").hidden = true;
     renderSide(); renderSequences(); writeURL(); return;
   }
   if(QS.status === "pending") resetSequenceSearch();
@@ -2601,66 +2793,98 @@ function render(){
   sortRows(R);
   LAST = R;
   renderSide();
-  setScope($("#scope"), R.wits.length ? t("scope", fmt(R.wits.length), fmt(R.N)) : "");
-  const lh = $("#listHead");
+  const lh = $("#listHead"), hits = ST.list === "hits" && !!R.q;
+  $(".tblwrap").hidden = hits; $("#hitList").hidden = !hits;
   if(!R.wits.length){
-    lh.innerHTML = ""; $("#statSec").innerHTML = ""; $("#lx thead").innerHTML = ""; $("#lx tbody").innerHTML = "";
+    lh.textContent = t("listHit"); setHTML($("#resTools"), ""); setHTML($("#statSec"), "");
+    $("#lx thead").innerHTML = $("#lx tbody").innerHTML = $("#hitList").innerHTML = "";
     $("#more").innerHTML = '<p class="empty">' + esc(t("noSel")) + '</p>';
     writeURL(); return;
   }
-  renderStats(R);
-  lh.innerHTML = esc(R.q ? t("listHit") : t("listAll")) + ' <small>' + esc(t("nLem", fmt(R.rows.length))) + '</small>' +
-    '<span class="right"><button type="button" class="lnk" id="csvBtn">' + esc(t("csv")) + '</button></span>';
+  // 見出しに件数（一致したレンマ・語。検索語があれば対象の何 % か）、右に表示の切替と CSV。内訳はその下に畳む
+  const hitTok = R.rows.reduce((a, r) => a + r.n, 0);
+  lh.innerHTML = esc(t(R.q ? "listHit" : "listAll")) + ' <small>' + esc(t("nLem", fmt(R.rows.length))) + ' · ' + esc(t("nTok", fmt(hitTok))) +
+    (R.q && R.rows.length ? ' (' + esc(t("ofScope", pct(hitTok, R.N))) + ')' : "") + '</small>';
+  setHTML($("#resTools"), R.rows.length ? (R.q ? listSeg() : "") + csvButton() : "");
+  renderStats(R, hitTok);
   if(!R.rows.length){
-    $("#lx thead").innerHTML = ""; $("#lx tbody").innerHTML = "";
-    $("#more").innerHTML = '<p class="empty">' + esc(t("none", R.q)) + '<br><small>' + esc(t("noneHint")) + '</small></p>';
-  } else renderTable(R);
+    $("#lx thead").innerHTML = $("#lx tbody").innerHTML = $("#hitList").innerHTML = "";
+    $("#more").innerHTML = '<p class="empty">' + esc(t("none", R.q)) + '<br><small>' + esc(t("noneHint")) + ' ' + troubleLink() + '</small></p>';
+  } else if(hits) renderHits(R);
+  else renderTable(R);
   writeURL();
 }
 function applyLang(){
   applyQueryControls();
-  ["kindWord","kindPos","kindAql"].forEach((v, i) => { $("#queryKind").options[i].textContent = t(v); });
-  const sel = $("#mode");
-  ["part","pre","ex"].forEach((v, i) => { sel.options[i].textContent = t(v); });
   guideStatic();
   render();
   if(tourOpen()) tourShow();                               // 操作案内の文面も表示言語に合わせる
 }
 
 /* ---------- CSV ---------- */
-function csv(){
-  if($("#queryKind").value !== "word"){ sequenceCSV(); return; }
-  if(!LAST) return;
-  const R = LAST, cell = v => '"' + String(v).replace(/"/g, '""') + '"';
-  const head = ["lemma","pos","gloss_ja","gloss_en","gloss_fr","inflection","forms","freq","per_1000", ...R.wits.map(w => w.label)];
-  const lines = [head.map(cell).join(",")].concat(R.rows.map(r => [
-    r.g.lemma, r.g.pos, glossText(r.g, "ja"), glossText(r.g, "en"), glossText(r.g, "fr"), r.g.itypes.join(" "),
-    [...r.forms.entries()].map(([f, n]) => f + ":" + n).join(" "), r.n, perMille(r.n, R.N),
-    ...R.wits.map(w => r.byWit[w.id] || 0)].map(cell).join(",")));
-  const blob = new Blob(["﻿" + lines.join("\r\n")], {type:"text/csv;charset=utf-8"});
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = "nhc-lemmas" + (R.q ? "-" + R.q.replace(/[\\\/:*?"<>|\s]+/g, "_") : "") + ".csv";
+/* rows: 値の配列の配列（1行目は列名）。Excel で文字化けしないよう BOM を付ける */
+function saveCSV(rows, name){
+  const cell = v => '"' + String(v).replace(/"/g, '""') + '"';
+  const blob = new Blob(["﻿" + rows.map(r => r.map(cell).join(",")).join("\r\n")], {type:"text/csv;charset=utf-8"});
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+const qSlug = q => q ? "-" + q.replace(/[\\\/:*?"<>|\s]+/g, "_") : "";
+/* CSV だけで開けるよう、本文リンクは絶対 URL で出す（ビュワーのない文書は空欄） */
+const absReader = (wit, seg) => { const h = readerHref(wit, seg); return h ? new URL(h, location.href).href : ""; };
+function csv(){
+  if(kindNow() !== "word"){ sequenceCSV(); return; }
+  if(!LAST) return;
+  const R = LAST;
+  if(ST.list === "hits" && R.q){                           // 〈用例〉：1行1語
+    saveCSV([["witness","segment","form","lemma","pos","left","group","right","reader"], ...hitTokens(R).map(i => {
+      const tk = ST.toks[i], wit = ST.wits[tk.w], seg = wit.segs[tk.s];
+      return [wit.id, seg.id, tk.form, tk.lemma, tk.pos, kwSide(wit, tk.g - 1, -1), groupText(wit, tk.g), kwSide(wit, tk.g + 1, 1), absReader(wit, seg)];
+    })], "nhc-occurrences" + qSlug(R.q) + ".csv");
+    return;
+  }
+  saveCSV([["lemma","pos","gloss_ja","gloss_en","gloss_fr","inflection","forms","freq","per_1000", ...R.wits.map(w => w.label)], ...R.rows.map(r => [
+    r.g.lemma, r.g.pos, glossText(r.g, "ja"), glossText(r.g, "en"), glossText(r.g, "fr"), r.g.itypes.join(" "),
+    [...r.forms.entries()].map(([f, n]) => f + ":" + n).join(" "), r.n, perMille(r.n, R.N),
+    ...R.wits.map(w => r.byWit[w.id] || 0)])], "nhc-lemmas" + qSlug(R.q) + ".csv");
 }
 
 /* ---------- 操作 ---------- */
 let qt = null;
-/* 入力のたびに検索する。品詞列・詳細式は書きかけの式がエラーになるので、単語検索より長く待ってから実行（Enter・検索ボタンは即時） */
-$("#q").addEventListener("input", () => { clearTimeout(qt);
-  qt = setTimeout(() => { ST.limit = 200; render(); }, $("#queryKind").value === "word" ? 160 : 500); });
+/* 入力のたびに検索する。品詞列・詳細式は書きかけの式がエラーになるので、単語検索より長く待ってから実行（Enter・検索ボタンは即時）。
+   検索欄が空かどうかで出し入れする例は、待たずに切り替える */
+$("#q").addEventListener("input", () => { clearTimeout(qt); renderExamples();
+  qt = setTimeout(() => { ST.limit = 200; render(); }, kindNow() === "word" ? 160 : 500); });
 $("#qform").addEventListener("submit", e => {
   e.preventDefault(); clearTimeout(qt); resetSequenceSearch(); ST.limit = 200; render();
 });
-$("#queryKind").addEventListener("change", () => { clearTimeout(qt); resetSequenceSearch(); ST.limit = 200; applyQueryControls(); render(); });
+$("#kinds").addEventListener("change", () => { clearTimeout(qt); resetSequenceSearch(); ST.limit = 200; applyQueryControls(); render(); });
 $("#queryHelp").addEventListener("click", e => {
   const b = e.target.closest("button[data-query]"); if(!b) return;
   clearTimeout(qt); resetSequenceSearch();
-  $("#queryKind").value = b.dataset.queryKind; $("#q").value = b.dataset.query;
+  setKind(b.dataset.queryKind); $("#q").value = b.dataset.query;
   ST.limit = 200; render(); $("#q").focus();
 });
-["fForm","fLemma","fGloss","mode"].forEach(id => $("#" + id).addEventListener("change", () => { ST.limit = 200; render(); }));
+$("#examples").addEventListener("click", e => {
+  const b = e.target.closest("button[data-ex]"); if(!b) return;
+  const ex = (EXAMPLES[kindNow()] || [])[+b.dataset.ex]; if(ex) runExample(ex);
+});
+$("#lexicalOptions").addEventListener("change", () => { ST.limit = 200; render(); });     // 一致と探す項目
+$("#resTools").addEventListener("change", e => {                                         // 表示（レンマ別／用例）
+  if(e.target.name !== "list") return;
+  ST.list = e.target.value === "hits" ? "hits" : "lemma"; ST.limit = 200; render();
+});
+$("#statSec").addEventListener("toggle", e => { if(e.target.matches && e.target.matches("details.qstats")) ST.qsOpen = e.target.open; }, true);
+/* 〈対象〉の行：人の手で注釈した版／全文テキストも含める、品詞の絞り込みを戻す、〈絞り込み〉（狭い画面） */
+document.querySelectorAll(".scopebar").forEach(el => {
+  el.addEventListener("change", e => { const k = e.target.dataset.k; if(k === "all") scopeAll(); else if(k === "ann") scopeAnn(); });
+  el.addEventListener("click", e => {
+    const b = e.target.closest("button[data-k]"); if(!b) return;
+    if(b.dataset.k === "pos-reset"){ ST.posOff.clear(); ST.limit = 200; render(); }
+    else if(b.dataset.k === "filters") openFilters();
+  });
+});
 
 $("#docList").addEventListener("change", e => {
   const i = e.target;
@@ -2714,18 +2938,23 @@ $("#posList").addEventListener("click", e => {
 });
 $("#allPos").addEventListener("click", () => { ST.posOff.clear(); render(); });
 
+/* レンマの表：列の見出しで並べ替え、行で詳細を開閉（一致が1つで自動で開いた行を閉じたら、ST.shut に覚える）。
+   表を書き直すので、押した見出し・行にフォーカスを戻す */
 $("#lx").addEventListener("click", e => {
   const s = e.target.closest("button[data-sort]");
   if(s){ const k = s.dataset.sort;
     ST.sort = ST.sort.k === k ? {k, d: -ST.sort.d} : {k, d: (k === "lemma" || k === "pos" || k === "gloss") ? 1 : -1};
-    render(); return; }
+    render();
+    const b = $('#lx th button[data-sort="' + CSS.escape(k) + '"]'); if(b) b.focus({preventScroll:true});
+    return; }
   const ak = e.target.closest("button[data-allk]");
   if(ak){ ST.allK.add(ak.dataset.allk); render(); return; }
   if(e.target.closest("a")) return;
   const tr = e.target.closest("tr.row"); if(!tr) return;
-  const k = tr.dataset.key;
-  ST.open.has(k) ? ST.open.delete(k) : ST.open.add(k);
+  const k = tr.dataset.key, refocus = document.activeElement === tr;
+  if(tr.classList.contains("open")){ ST.open.delete(k); ST.shut.add(k); } else { ST.open.add(k); ST.shut.delete(k); }
   render();
+  if(refocus){ const n = $('#lx tr.row[data-key="' + CSS.escape(k) + '"]'); if(n) n.focus({preventScroll:true}); }
 });
 $("#lx").addEventListener("keydown", e => {
   if((e.key === "Enter" || e.key === " ") && e.target.matches("tr.row")){ e.preventDefault(); e.target.click(); }
@@ -2734,6 +2963,44 @@ document.addEventListener("click", e => {
   if(e.target.closest("#moreBtn")){ ST.limit += 200; render(); }
   if(e.target.closest("#csvBtn")) csv();
 });
+
+/* ---------- 絞り込み（左欄）：幅 860px 以下では、〈対象〉の行の〈絞り込み〉で左から開くドロワー ----------
+   開いている間は本文・上部ナビ・チュートリアルのパネルを inert にして（フォーカスと読み上げを左欄の中に留める）、左欄をダイアログとして示す。
+   × ・〈結果を見る〉・背景・Esc で閉じ、フォーカスを〈絞り込み〉に戻す。画面が広がって左欄が常に見えるようになったら閉じる */
+const filtersMQ = window.matchMedia ? matchMedia("(max-width:860px)") : null;
+const filtersOpen = () => H.getAttribute("data-filters") === "open";
+function filtersModal(on){
+  ["main", "#sitebar", "#guidePanel"].forEach(s => { const el = $(s); if(el) el.inert = on; });
+  const side = $("#side");
+  if(on){ side.setAttribute("role", "dialog"); side.setAttribute("aria-modal", "true"); }
+  else { side.removeAttribute("role"); side.removeAttribute("aria-modal"); }
+}
+function openFilters(){
+  if(filtersOpen() || !filtersMQ || !filtersMQ.matches) return;
+  H.setAttribute("data-filters", "open");
+  filtersModal(true);
+  renderScopeBars();                                       // 〈絞り込み〉の aria-expanded
+  $("#sideClose").focus({preventScroll:true});
+}
+function closeFilters(focus = true){
+  if(!filtersOpen()) return;
+  H.removeAttribute("data-filters");
+  filtersModal(false);
+  renderScopeBars();
+  if(!focus) return;
+  const b = $((ST.view === "stats" ? "#scopeStats" : "#scope") + ' [data-k="filters"]');
+  if(b) b.focus({preventScroll:true});
+}
+$("#sideClose").addEventListener("click", () => closeFilters());
+$("#sideDone").addEventListener("click", () => closeFilters());
+$("#sideDim").addEventListener("click", () => closeFilters());
+document.addEventListener("keydown", e => {
+  if(e.key === "Escape" && filtersOpen() && $("#tour").hidden){ e.preventDefault(); closeFilters(); }
+});
+if(filtersMQ){
+  const wide = () => { if(!filtersMQ.matches) closeFilters(false); };
+  if(filtersMQ.addEventListener) filtersMQ.addEventListener("change", wide); else if(filtersMQ.addListener) filtersMQ.addListener(wide);
+}
 
 /* 表示切替（検索 / 統計）：クリックと、左右の矢印キー・Home・End */
 $(".views").addEventListener("click", e => { const b = e.target.closest("button[data-view]"); if(b) selectTab(b.dataset.view); });
@@ -2749,7 +3016,7 @@ $(".views").addEventListener("keydown", e => {
 $("#guideBtn").addEventListener("click", () => { if(guideShown()) closeGuide(); else openGuide(); });
 $("#guideClose").addEventListener("click", () => closeGuide());
 document.addEventListener("keydown", e => {
-  if(e.key !== "Escape" || !guideShown() || !$("#tour").hidden) return;
+  if(e.key !== "Escape" || !guideShown() || !$("#tour").hidden || filtersOpen()) return;   // 絞り込みのドロワーが先
   if(!guideWide() || (document.activeElement && document.activeElement.closest("#guidePanel"))) closeGuide();
 });
 /* パネルの中：〈試す〉はその例の式を〈検索〉で実行する。目次と「→ 4」などの節へのリンクは、パネルの中だけをスクロールする */
@@ -2818,26 +3085,26 @@ const TOUR = [
    text:() => L3("この画面の使い方を、6つの手順で紹介します。〈次へ〉で進み、〈スキップ〉でいつでも閉じられます。",
      "Six short steps show how this page works. Press Next to go on, or Skip to close the guide at any time.",
      "Six courtes étapes présentent cette page. Appuyez sur Suivant pour continuer, ou sur Passer pour fermer le guide à tout moment.")},
-  {el:() => $(".query-kind"),
+  {el:() => $("#kinds"),
    title:() => L3("検索方式を選ぶ", "Choose a search type", "Choisir le type de recherche"),
    text:() => L3("〈単語〉はレンマ・語形・語義で、〈品詞列〉は品詞タグの並び（例: ART N）で、〈詳細式〉は語形・レンマ・品詞の条件とその並び方や正規表現で探します。",
      "Word looks up lemmas, forms and meanings; POS sequence a run of tags (e.g. ART N); Query combines conditions on form, lemma and part of speech with their order and regular expressions.",
      "Mot cherche lemmes, formes et sens ; Suite de PdD une suite d’étiquettes (ex. ART N) ; Requête combine des conditions sur la forme, le lemme et la partie du discours avec leur ordre et des expressions régulières.")},
   {el:() => $("#qform"),
    title:() => L3("語や式を入力する", "Type a word or a query", "Saisir un mot ou une requête"),
-   text:() => L3("入力すると自動で検索します。Enter キーを押すと、すぐに検索します。",
-     "The search runs as you type; press Enter to run it at once.",
-     "La recherche se lance pendant la saisie ; appuyez sur Entrée pour la lancer aussitôt.")},
-  {el:() => $(".side section"),
-   title:() => L3("文書と品詞を選ぶ", "Choose texts and parts of speech", "Choisir textes et parties du discours"),
-   text:() => L3("ここで検索する文書を選びます（〈のみ〉でその文書だけ）。その下の〈品詞〉で、結果に含める品詞も絞り込めます。",
-     "Choose the texts to search here (“only” keeps just one). The Part of speech list below narrows the results.",
-     "Choisissez ici les textes à interroger (« seul » n’en garde qu’un). La liste Partie du discours, plus bas, restreint les résultats.")},
-  {el:() => $("#listHead"),
+   text:() => L3("入力すると自動で検索します。Enter キーを押すと、すぐに検索します。検索欄が空のときは、すぐ試せる例が下に出ます。",
+     "The search runs as you type; press Enter to run it at once. While the box is empty, examples you can try appear below it.",
+     "La recherche se lance pendant la saisie ; appuyez sur Entrée pour la lancer aussitôt. Tant que le champ est vide, des exemples à essayer s’affichent dessous.")},
+  {el:() => $("#scope"),
+   title:() => L3("対象を選ぶ", "Choose what to search", "Choisir le périmètre"),
+   text:() => L3("既定では、人の手で注釈した版だけを検索します。〈全文テキストも含める〉で、ナグ・ハマディ写本の全文（自動注釈の暫定版）も対象になります。文書や品詞を細かく選ぶには、左の欄（狭い画面では〈絞り込み〉）を使います。",
+     "By default only the hand-annotated editions are searched. “Add the full texts” also searches the whole Nag Hammadi codices (automatic draft annotation). To pick single texts or parts of speech, use the column on the left (Filters on a narrow screen).",
+     "Par défaut, seules les éditions annotées à la main sont interrogées. « Ajouter les textes intégraux » étend la recherche à tous les codex de Nag Hammadi (annotation automatique provisoire). Pour choisir des textes ou des parties du discours, utilisez la colonne de gauche (Filtres sur un écran étroit).")},
+  {el:() => $(".reshead"),
    title:() => L3("結果を見る", "Read the results", "Lire les résultats"),
-   text:() => L3("結果はこの下に出ます。〈単語〉ではレンマごとの表で、行をクリックすると語義と用例が開きます。〈品詞列〉〈詳細式〉では用例が並び、本文の該当箇所へ移れます。〈CSV で保存〉もできます。",
-     "Results appear below this heading. Word search gives a table by lemma: click a row for senses and occurrences. POS sequences and queries list occurrences that link to the passage. You can also download a CSV.",
-     "Les résultats s’affichent sous ce titre. La recherche par mot donne un tableau par lemme : cliquez sur une ligne pour les sens et les occurrences. Suites et requêtes listent des occurrences liées au passage. Export CSV possible.")},
+   text:() => L3("件数はこの見出しに出ます。〈単語〉ではレンマごとの表で、行を押すと語義と用例が開きます。〈用例〉に切り替えると、一致した語を本文の順に並べます。〈品詞列〉〈詳細式〉では用例が並びます。所在を押すと本文の該当箇所へ移り、〈CSV で保存〉もできます。",
+     "The counts appear in this heading. Word search gives a table by lemma: click a row for senses and occurrences, or switch to Occurrences to list every matching word in text order. POS sequences and queries list occurrences. Click a reference to open the passage; you can also download a CSV.",
+     "Les effectifs s’affichent dans ce titre. La recherche par mot donne un tableau par lemme : cliquez sur une ligne pour les sens et les occurrences, ou passez à Occurrences pour lister chaque mot trouvé dans l’ordre du texte. Suites et requêtes listent des occurrences. Cliquez sur une référence pour ouvrir le passage ; export CSV possible.")},
   {el:() => $("#tabStats"),
    title:() => L3("統計を見る", "See the statistics", "Voir les statistiques"),
    text:() => L3("〈統計〉タブでは、選んだ文書と品詞の範囲の語数や品詞の内訳などを見られます。",
@@ -2970,9 +3237,8 @@ $("#sections").addEventListener("click", e => {
   const a = e.target.closest("a[data-q]");
   if(!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
-  resetSequenceSearch(); $("#queryKind").value = "word";
-  $("#q").value = a.dataset.q; $("#mode").value = "ex";
-  $("#fLemma").checked = true; $("#fForm").checked = false; $("#fGloss").checked = false;
+  resetSequenceSearch(); setKind("word");
+  $("#q").value = a.dataset.q; setMode("ex"); setFields("l");
   ST.limit = 200;
   setView("search");
   scrollTo(0, 0);
