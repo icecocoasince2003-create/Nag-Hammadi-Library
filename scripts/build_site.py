@@ -355,7 +355,7 @@ html[data-lang="ja"] .hero h1 .l-ja{font-family:'Noto Serif JP',serif; letter-sp
 .feat .acts a:hover{text-decoration:underline; text-decoration-color:var(--gold); color:var(--ink)}
 .feat .acts a.go{color:var(--gold-bright,var(--gold)); font-weight:600}
 
-.two{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:0 34px}
+.two{display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:0 34px; padding-bottom:30px}
 @media(max-width:860px){ .two{grid-template-columns:1fr} }
 .news{list-style:none; margin:0; padding:0}
 .news li{display:grid; grid-template-columns:7.2em minmax(0,1fr); gap:14px; padding:12px 0;
@@ -385,7 +385,7 @@ html[data-lang="ja"] .hero h1 .l-ja{font-family:'Noto Serif JP',serif; letter-sp
 .ctool input{flex:1; min-width:0; background:none; border:0; outline:0; color:var(--ink); font-family:var(--ui); font-size:.92rem}
 .ctool input::placeholder{color:var(--ink-faint)}
 .ctool .cnt{font-size:.74rem; color:var(--ink-faint); white-space:nowrap}
-.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(370px,100%),1fr)); gap:18px; padding-bottom:30px}
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(min(370px,100%),1fr)); gap:18px}
 .codex{background:var(--panel); border:1px solid var(--line); border-radius:16px; overflow:hidden;
  display:flex; flex-direction:column}
 .chead{display:flex; align-items:center; gap:12px; padding:14px 16px 10px}
@@ -563,17 +563,6 @@ def build_index():
    </div>
  </div>
 
- <div class="two">
-  <section id="news">
-   <div class="sec-h"><h2>News</h2><small>{tri("サイトの更新情報", "Site updates", "Mises à jour du site")}</small><span class="rule"></span></div>
-   <ul class="news" id="newsList">{news}</ul>
-  </section>
-  <section id="related">
-   <div class="sec-h"><h2>{tri("関連サイト", "Related", "Sites liés")}</h2><span class="rule"></span></div>
-   <div id="relList">{rel}</div>
-  </section>
- </div>
-
  <section id="corpus">
   <div class="sec-h"><h2>{tri("文書一覧", "The codices", "Les codices")}</h2><small>NHC I–XIII</small><span class="rule"></span></div>
   <div class="ctool"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
@@ -589,6 +578,17 @@ def build_index():
    <p class="empty" id="empty" hidden>{tri("該当する文書がありません。", "No matching tractate.", "Aucun traité ne correspond.")}</p>
   </div>
  </section>
+
+ <div class="two">
+  <section id="news">
+   <div class="sec-h"><h2>News</h2><small>{tri("サイトの更新情報", "Site updates", "Mises à jour du site")}</small><span class="rule"></span></div>
+   <ul class="news" id="newsList">{news}</ul>
+  </section>
+  <section id="related">
+   <div class="sec-h"><h2>{tri("関連サイト", "Related", "Sites liés")}</h2><span class="rule"></span></div>
+   <div id="relList">{rel}</div>
+  </section>
+ </div>
 </div>
 
 <footer><div class="wrap">
