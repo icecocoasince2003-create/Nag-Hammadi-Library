@@ -47,6 +47,7 @@
       </langUsage>
     </profileDesc>
     <revisionDesc>
+      <change when="2026-12-18">Corrections so that the published data reproduce the figures of the article on the translation technique of this text: relative converters (CREL) corrected in eleven places: three <gi>w</gi> tagged CREL are the circumstantial converter (rep-3, rep-22) or a preposition (rep-55), ⲟⲩ + ⲉⲧ in rep-30 (twice) is the word ⲟⲩⲉⲧ “different”, and the converters of rep-4 and rep-50 (tagged PPER and ART) are now CREL; the converters of rep-14 (ⲡⲉ|ⲛ|ⲧ → ⲡ|ⲉⲛⲧ), rep-17 (ⲉ|ⲛ + ⲧ → ⲉⲛⲧ) and rep-37 (ⲙⲡⲉ|ⲧⲉ + ⲙⲛ → ⲙ|ⲡ|ⲉⲧⲉ|ⲙⲛ) are re-segmented, so that these segments have new token numbers; ⲉⲡⲁⲓⲛⲟⲩ (rep-50) is marked as a Greek loanword; ⲟⲫⲉⲗⲉⲓⲁ (rep-43) is a noun; the lemmas ⲉⲡⲉⲓⲇⲏ and ⲉⲡⲓⲇⲏ are one lemma, ⲉⲡⲉⲓⲇⲏ; ⲥⲣ|ⲛⲟϥⲣⲉ (rep-42) is one bound group. The text and the translations are unchanged.</change>
       <change when="2026-12-05">Every <gi>w</gi> has an <att>xml:id</att> (rep-N.M, the M-th word of segment N), so that the words of the Greek parallel (republic_greek.xml) can point to their Coptic counterparts. Eight part-of-speech codes that were typing errors were corrected: PERP to PREP (1), Ⲛ to N (1), CIRC to CCIRC (3), CFOS to CFOC (3). The text, the translations and the glosses are unchanged.</change>
       <change when="2026-11-18">Project-specific markup replaced by TEI elements and attributes: bound groups are <gi>phr</gi>; translations moved from attributes of <gi>s</gi> to <gi>div</gi> type="translation", aligned by <att>corresp</att>; contextual glosses moved from an attribute of <gi>w</gi> to <gi>interp</gi>, pointed to by <att>ana</att>. On the same day the <gi>s</gi> elements were wrapped in an <gi>ab</gi>, page breaks were written as <gi>pb</gi>, and two typing errors in the markup were corrected (one of them had hidden a token of segment 44). The text, the translations and the glosses themselves are unchanged.</change>
       <change when="2026-11-12">English translation (@transEn) replaced throughout with this project’s own translation, aligned with the Japanese.</change>
@@ -120,6 +121,8 @@
       <interp xml:id="gl-go">go</interp>
       <interp xml:id="gl-creatures">creatures</interp>
       <interp xml:id="gl-another">another</interp>
+      <interp xml:id="gl-different">different</interp>
+      <interp xml:id="gl-there-is-not">there is not</interp>
       <interp xml:id="gl-remainder">remainder</interp>
       <interp xml:id="gl-do">do</interp>
       <interp xml:id="gl-to-go-up">to go up</interp>
@@ -251,7 +254,7 @@
           </phr>
           <lb n="20"/>
           <phr>
-            <w xml:id="rep-3.7" type="CREL" lemma="ⲉ">ⲉ</w>
+            <w xml:id="rep-3.7" type="CCIRC" lemma="ⲉ">ⲉ</w>
             <w xml:id="rep-3.8" type="PPER" lemma="ϥ" ana="#gl-he">ϥ</w>
             <w xml:id="rep-3.9" type="V" lemma="ϫⲱ" ana="#gl-say">ϫⲱ</w>
           </phr>
@@ -270,7 +273,7 @@
           <lb n="21"/>
           <phr>
             <w xml:id="rep-4.3" type="ART" lemma="ⲡ">ⲡ</w>
-            <w xml:id="rep-4.4" type="PPER" lemma="ⲉⲛⲧ" ana="#gl-it">ⲉⲛⲧ</w>
+            <w xml:id="rep-4.4" type="CREL" lemma="ⲉⲛⲧ" ana="#gl-which">ⲉⲛⲧ</w>
             <w xml:id="rep-4.5" type="APST" lemma="ⲁ">ⲁ</w>
             <w xml:id="rep-4.6" type="PPER" lemma="ⲛⲧⲟⲟⲩ" ana="#gl-they">ⲩ</w>
             <w xml:id="rep-4.7" type="V" lemma="ϫⲓ" ana="#gl-receive">ϫⲓⲧ</w>
@@ -381,7 +384,7 @@
         </s>
         <s xml:id="rep-10" n="10">
           <phr>
-            <w xml:id="rep-10.1" type="CONJ" lemma="ⲉⲡⲓⲇⲏ" ana="#gl-because" xml:lang="grc">ⲉⲡⲓⲇⲏ</w>
+            <w xml:id="rep-10.1" type="CONJ" lemma="ⲉⲡⲉⲓⲇⲏ" ana="#gl-because" xml:lang="grc">ⲉⲡⲓⲇⲏ</w>
           </phr>
           <lb n="27"/>
           <phr>
@@ -499,62 +502,59 @@
             <w xml:id="rep-14.6" type="PTC" lemma="ⲛϭⲓ" ana="#gl-namely">ⲛϭⲓ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.7" type="ART" lemma="ⲡⲉ" ana="#gl-the">ⲡⲉ</w>
-            <w xml:id="rep-14.8" type="PREP" lemma="ⲛ">ⲛ</w>
-            <pb n="49"/>
-            <lb n="1"/>
-            <w xml:id="rep-14.9" type="ART" lemma="ⲧ" ana="#gl-the">ⲧ</w>
-            <w xml:id="rep-14.10" type="APST" lemma="ⲁ">ⲁ</w>
-            <w xml:id="rep-14.11" type="PPER" lemma="ϥ" ana="#gl-he">ϥ</w>
+            <w xml:id="rep-14.7" type="ART" lemma="ⲡ" ana="#gl-the">ⲡ</w>
+            <w xml:id="rep-14.8" type="CREL" lemma="ⲉⲛⲧ" ana="#gl-which">ⲉⲛ<pb n="49" break="no"/><lb n="1" break="no"/>ⲧ</w>
+            <w xml:id="rep-14.9" type="APST" lemma="ⲁ">ⲁ</w>
+            <w xml:id="rep-14.10" type="PPER" lemma="ϥ" ana="#gl-he">ϥ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.12" type="CONJ" lemma="ϫⲉ" ana="#gl-colon">ϫⲉ</w>
+            <w xml:id="rep-14.11" type="CONJ" lemma="ϫⲉ" ana="#gl-colon">ϫⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.13" type="PDEM" lemma="ⲛⲁⲓ" ana="#gl-these">ⲛⲁⲓ</w>
+            <w xml:id="rep-14.12" type="PDEM" lemma="ⲛⲁⲓ" ana="#gl-these">ⲛⲁⲓ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.14" type="APST" lemma="ⲁ">ⲁ</w>
-            <w xml:id="rep-14.15" type="PPER" lemma="ϥ" ana="#gl-he">ϥ</w>
+            <w xml:id="rep-14.13" type="APST" lemma="ⲁ">ⲁ</w>
+            <w xml:id="rep-14.14" type="PPER" lemma="ϥ" ana="#gl-he">ϥ</w>
           </phr>
           <lb n="2"/>
           <phr>
             <gap reason="unclear"/>
           </phr>
           <phr>
-            <w xml:id="rep-14.16" type="UNKNOWN" lemma="ⲁⲣ" ana="#gl-question-mark">ⲁⲣ</w>
+            <w xml:id="rep-14.15" type="UNKNOWN" lemma="ⲁⲣ" ana="#gl-question-mark">ⲁⲣ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.17" type="COP" lemma="ⲡⲉ">ⲡⲉ</w>
+            <w xml:id="rep-14.16" type="COP" lemma="ⲡⲉ">ⲡⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.18" type="ART" lemma="ⲡ" ana="#gl-the">ⲡ</w>
-            <w xml:id="rep-14.19" type="PPER" lemma="ⲁⲛⲟⲕ">ϯ</w>
+            <w xml:id="rep-14.17" type="ART" lemma="ⲡ" ana="#gl-the">ⲡ</w>
+            <w xml:id="rep-14.18" type="PPER" lemma="ⲁⲛⲟⲕ">ϯ</w>
           </phr>
           <phr>
             <gap reason="unclear"/>
           </phr>
           <lb n="3"/>
           <phr>
-            <w xml:id="rep-14.20" type="COP" lemma="ⲛⲉ">ⲛⲉ</w>
+            <w xml:id="rep-14.19" type="COP" lemma="ⲛⲉ">ⲛⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.21" type="CONJ" lemma="ⲏ" ana="#gl-or" xml:lang="grc">ⲏ</w>
+            <w xml:id="rep-14.20" type="CONJ" lemma="ⲏ" ana="#gl-or" xml:lang="grc">ⲏ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.22" type="PTC" lemma="ⲙⲙⲟⲛ" ana="#gl-no-if-not">ⲙⲙⲟⲛ</w>
+            <w xml:id="rep-14.21" type="PTC" lemma="ⲙⲙⲟⲛ" ana="#gl-no-if-not">ⲙⲙⲟⲛ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.23" type="NEG" lemma="ⲁⲛ">ⲁⲛ</w>
+            <w xml:id="rep-14.22" type="NEG" lemma="ⲁⲛ">ⲁⲛ</w>
           </phr>
           <phr><gap reason="unclear"/></phr>
           <lb n="4"/>
           <phr>
-            <w xml:id="rep-14.24" type="V" lemma="ϣⲟⲟⲡ" ana="#gl-become">ϣⲟⲟⲡ</w>
+            <w xml:id="rep-14.23" type="V" lemma="ϣⲟⲟⲡ" ana="#gl-become">ϣⲟⲟⲡ</w>
           </phr>
           <phr>
-            <w xml:id="rep-14.25" type="PREP" lemma="ⲛⲁ">ⲛⲁ</w>
-            <w xml:id="rep-14.26" type="PPER" lemma="ⲁⲛⲟⲕ">ⲓ</w>
+            <w xml:id="rep-14.24" type="PREP" lemma="ⲛⲁ">ⲛⲁ</w>
+            <w xml:id="rep-14.25" type="PPER" lemma="ⲁⲛⲟⲕ">ⲓ</w>
           </phr>
         </s>
         <s xml:id="rep-15" n="15">
@@ -634,19 +634,14 @@
             <w xml:id="rep-17.12" type="PPER" lemma="ϥ">ϥ</w>
           </phr>
           <phr>
-            <w xml:id="rep-17.13" type="CFOC" lemma="ⲉ">ⲉ</w>
-            <w xml:id="rep-17.14" type="PPER" lemma="ⲛ">ⲛ</w>
-          </phr>
-          <lb n="10"/>
-          <phr>
-            <w xml:id="rep-17.15" type="ART" lemma="ⲧ">ⲧ</w>
-            <w xml:id="rep-17.16" type="APST" lemma="ⲁ">ⲁ</w>
-            <w xml:id="rep-17.17" type="PPER" lemma="ⲩ">ⲩ</w>
-            <w xml:id="rep-17.18" type="V" lemma="ϣⲁϫⲉ" ana="#gl-speak">ϣⲁϫⲉ</w>
+            <w xml:id="rep-17.13" type="CREL" lemma="ⲉⲛⲧ" ana="#gl-which">ⲉⲛ<lb n="10" break="no"/>ⲧ</w>
+            <w xml:id="rep-17.14" type="APST" lemma="ⲁ">ⲁ</w>
+            <w xml:id="rep-17.15" type="PPER" lemma="ⲩ">ⲩ</w>
+            <w xml:id="rep-17.16" type="V" lemma="ϣⲁϫⲉ" ana="#gl-speak">ϣⲁϫⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-17.19" type="PREP" lemma="ⲉⲣⲟ">ⲉⲣⲟ</w>
-            <w xml:id="rep-17.20" type="PPER" lemma="ⲟⲩ">ⲟⲩ</w>
+            <w xml:id="rep-17.17" type="PREP" lemma="ⲉⲣⲟ">ⲉⲣⲟ</w>
+            <w xml:id="rep-17.18" type="PPER" lemma="ⲟⲩ">ⲟⲩ</w>
           </phr>
         </s>
         <s xml:id="rep-18" n="18">
@@ -770,7 +765,7 @@
             <w xml:id="rep-22.11" type="N" lemma="ⲑⲏⲣⲓⲟⲛ" xml:lang="grc">ⲑⲏⲣⲓⲟⲛ</w>
           </phr>
           <phr>
-            <w xml:id="rep-22.12" type="CREL" lemma="ⲉ">ⲉ</w>
+            <w xml:id="rep-22.12" type="CCIRC" lemma="ⲉ">ⲉ</w>
             <w xml:id="rep-22.13" type="PPER" lemma="ϥ">ϥ</w>
             <lb n="19"/>
             <w xml:id="rep-22.14" type="V" lemma="ϣⲃⲃⲓⲟⲉⲓⲧ">ϣⲃⲃⲓⲟⲉⲓⲧ</w>
@@ -905,7 +900,7 @@
         </s>
         <s xml:id="rep-27" n="27">
           <phr>
-            <w xml:id="rep-27.1" type="CONJ" lemma="ⲉⲡⲓⲇⲏ" xml:lang="grc">ⲉⲡⲓⲇⲏ</w>
+            <w xml:id="rep-27.1" type="CONJ" lemma="ⲉⲡⲉⲓⲇⲏ" xml:lang="grc">ⲉⲡⲓⲇⲏ</w>
           </phr>
           <phr>
             <w xml:id="rep-27.2" type="ART" lemma="ⲛ">ⲛ</w>
@@ -997,38 +992,35 @@
         </s>
         <s xml:id="rep-30" n="30">
           <phr>
-            <w xml:id="rep-30.1" type="ART" lemma="ⲟⲩ">ⲟⲩ</w>
-            <lb n="34"/>
-            <w xml:id="rep-30.2" type="CREL" lemma="ⲉⲧ">ⲉⲧ</w>
+            <w xml:id="rep-30.1" type="N" lemma="ⲟⲩⲉⲧ" ana="#gl-different">ⲟⲩ<lb n="34" break="no"/>ⲉⲧ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.3" type="ART" lemma="ⲡ">ⲡ</w>
-            <w xml:id="rep-30.4" type="N" lemma="ⲉⲓⲛⲉ">ⲓⲛⲉ</w>
+            <w xml:id="rep-30.2" type="ART" lemma="ⲡ">ⲡ</w>
+            <w xml:id="rep-30.3" type="N" lemma="ⲉⲓⲛⲉ">ⲓⲛⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.5" type="PTC" lemma="ⲅⲁⲣ" xml:lang="grc">ⲅⲁⲣ</w>
+            <w xml:id="rep-30.4" type="PTC" lemma="ⲅⲁⲣ" xml:lang="grc">ⲅⲁⲣ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.6" type="PREP" lemma="ⲛ">ⲙ</w>
-            <w xml:id="rep-30.7" type="ART" lemma="ⲡ">ⲡ</w>
-            <w xml:id="rep-30.8" type="N" lemma="ⲙⲟⲩⲓ" ana="#gl-lion">ⲙⲟⲩⲉⲓ</w>
+            <w xml:id="rep-30.5" type="PREP" lemma="ⲛ">ⲙ</w>
+            <w xml:id="rep-30.6" type="ART" lemma="ⲡ">ⲡ</w>
+            <w xml:id="rep-30.7" type="N" lemma="ⲙⲟⲩⲓ" ana="#gl-lion">ⲙⲟⲩⲉⲓ</w>
           </phr>
           <lb n="35"/>
           <phr>
-            <w xml:id="rep-30.9" type="CONJ" lemma="ⲁⲩⲱ" ana="#gl-and">ⲁⲩⲱ</w>
+            <w xml:id="rep-30.8" type="CONJ" lemma="ⲁⲩⲱ" ana="#gl-and">ⲁⲩⲱ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.10" type="ART" lemma="ⲟⲩ">ⲟⲩ</w>
-            <w xml:id="rep-30.11" type="CREL" lemma="ⲉⲧ">ⲉⲧ</w>
+            <w xml:id="rep-30.9" type="N" lemma="ⲟⲩⲉⲧ" ana="#gl-different">ⲟⲩⲉⲧ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.12" type="ART" lemma="ⲡ">ⲡ</w>
-            <w xml:id="rep-30.13" type="N" lemma="ⲉⲓⲛⲉ">ⲓⲛⲉ</w>
+            <w xml:id="rep-30.10" type="ART" lemma="ⲡ">ⲡ</w>
+            <w xml:id="rep-30.11" type="N" lemma="ⲉⲓⲛⲉ">ⲓⲛⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.14" type="PREP" lemma="ⲛ">ⲙ</w>
-            <w xml:id="rep-30.15" type="ART" lemma="ⲡ">ⲡ</w>
-            <w xml:id="rep-30.16" type="N" lemma="ⲣⲱⲙⲉ">ⲣⲱⲙⲉ</w>
+            <w xml:id="rep-30.12" type="PREP" lemma="ⲛ">ⲙ</w>
+            <w xml:id="rep-30.13" type="ART" lemma="ⲡ">ⲡ</w>
+            <w xml:id="rep-30.14" type="N" lemma="ⲣⲱⲙⲉ">ⲣⲱⲙⲉ</w>
           </phr>
           <pb n="50"/>
           <lb n="1"/>
@@ -1036,24 +1028,24 @@
           <gap reason="lacuna" unit="line" extent="unknown"/>
           </phr>
           <phr>
-            <w xml:id="rep-30.17" type="N" lemma="ⲟⲩⲱⲧ">ⲟⲩⲱⲧ</w>
+            <w xml:id="rep-30.15" type="N" lemma="ⲟⲩⲱⲧ">ⲟⲩⲱⲧ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.18" type="COP" lemma="ⲡⲉ">ⲡⲉ</w>
+            <w xml:id="rep-30.16" type="COP" lemma="ⲡⲉ">ⲡⲉ</w>
           </phr>
           <phr>
-            <w xml:id="rep-30.19" type="ART" lemma="ⲡ">ⲡ</w>
+            <w xml:id="rep-30.17" type="ART" lemma="ⲡ">ⲡ</w>
           </phr>
           <gap reason="lacuna" unit="line" extent="unknown"/>
           <phr>
-            <w xml:id="rep-30.20" type="UNKNOWN" lemma="ⲙ">ⲙ</w>
+            <w xml:id="rep-30.18" type="UNKNOWN" lemma="ⲙ">ⲙ</w>
           </phr>
           <lb n="2"/>
           <phr>
           <gap reason="lacuna" unit="line" extent="unknown"/>
           </phr>
           <phr>
-            <w xml:id="rep-30.21" type="V" lemma="ⲧⲱⲱϭⲉ" ana="#gl-be-joined">ⲧⲱϭⲉ</w>
+            <w xml:id="rep-30.19" type="V" lemma="ⲧⲱⲱϭⲉ" ana="#gl-be-joined">ⲧⲱϭⲉ</w>
           </phr>
         </s>
         <s xml:id="rep-31" n="31">
@@ -1227,34 +1219,32 @@
             <w xml:id="rep-37.5" type="PPER" lemma="ϥ">ϥ</w>
           </phr>
           <phr>
-            <w xml:id="rep-37.6" type="ANEGPST" lemma="ⲙⲡⲉ">ⲙⲡⲉ</w>
-          <lb n="13"/>
-            <w xml:id="rep-37.7" type="COP" lemma="ⲧⲉ">ⲧⲉ</w>
+            <w xml:id="rep-37.6" type="PREP" lemma="ⲛ">ⲙ</w>
+            <w xml:id="rep-37.7" type="ART" lemma="ⲡ">ⲡ</w>
+            <w xml:id="rep-37.8" type="CREL" lemma="ⲉⲧⲉ" ana="#gl-which">ⲉ<lb n="13" break="no"/>ⲧⲉ</w>
+            <w xml:id="rep-37.9" type="EXIST" lemma="ⲙⲛ" ana="#gl-there-is-not">ⲙⲛ</w>
           </phr>
           <phr>
-            <w xml:id="rep-37.8" type="CONJ" lemma="ⲙⲛ">ⲙⲛ</w>
+            <w xml:id="rep-37.10" type="N" lemma="ϭⲟⲙ" ana="#gl-power">ϣϭⲟⲙ</w>
           </phr>
           <phr>
-            <w xml:id="rep-37.9" type="N" lemma="ϭⲟⲙ" ana="#gl-power">ϣϭⲟⲙ</w>
+            <w xml:id="rep-37.11" type="PREP" lemma="ⲙⲙⲟ">ⲙⲙⲟ</w>
+            <w xml:id="rep-37.12" type="PPER" lemma="ϥ">ϥ</w>
           </phr>
           <phr>
-            <w xml:id="rep-37.10" type="PREP" lemma="ⲙⲙⲟ">ⲙⲙⲟ</w>
-            <w xml:id="rep-37.11" type="PPER" lemma="ϥ">ϥ</w>
-          </phr>
-          <phr>
-            <w xml:id="rep-37.12" type="PREP" lemma="ⲉ">ⲉ</w>
-            <w xml:id="rep-37.13" type="ACAUS" lemma="ⲧⲣⲉ">ⲧⲣⲉ</w>
-            <w xml:id="rep-37.14" type="PPER" lemma="ϥ">ϥ</w>
-            <w xml:id="rep-37.15" type="V" lemma="ⲛⲁⲩ">ⲛⲁⲩ</w>
+            <w xml:id="rep-37.13" type="PREP" lemma="ⲉ">ⲉ</w>
+            <w xml:id="rep-37.14" type="ACAUS" lemma="ⲧⲣⲉ">ⲧⲣⲉ</w>
+            <w xml:id="rep-37.15" type="PPER" lemma="ϥ">ϥ</w>
+            <w xml:id="rep-37.16" type="V" lemma="ⲛⲁⲩ">ⲛⲁⲩ</w>
           </phr>
           <lb n="14"/>
           <phr>
-            <w xml:id="rep-37.16" type="PREP" lemma="ⲉ">ⲉ</w>
-            <w xml:id="rep-37.17" type="X" lemma="ⲛ">ⲛ</w>
-            <w xml:id="rep-37.18" type="CREL" lemma="ⲉⲧ">ⲉⲧ</w>
-            <w xml:id="rep-37.19" type="PREP" lemma="ⲛ">ⲙ</w>
-            <w xml:id="rep-37.20" type="PPOS" lemma="ⲡⲉϥ">ⲡⲉϥ</w>
-            <w xml:id="rep-37.21" type="N" lemma="ϩⲟⲩⲛ">ϩⲟⲩⲛ</w>
+            <w xml:id="rep-37.17" type="PREP" lemma="ⲉ">ⲉ</w>
+            <w xml:id="rep-37.18" type="X" lemma="ⲛ">ⲛ</w>
+            <w xml:id="rep-37.19" type="CREL" lemma="ⲉⲧ">ⲉⲧ</w>
+            <w xml:id="rep-37.20" type="PREP" lemma="ⲛ">ⲙ</w>
+            <w xml:id="rep-37.21" type="PPOS" lemma="ⲡⲉϥ">ⲡⲉϥ</w>
+            <w xml:id="rep-37.22" type="N" lemma="ϩⲟⲩⲛ">ϩⲟⲩⲛ</w>
           </phr>
         </s>
         <s xml:id="rep-38" n="38">
@@ -1409,8 +1399,6 @@
           <phr>
             <w xml:id="rep-42.10" type="PPER" lemma="ⲥ">ⲥ</w>
             <w xml:id="rep-42.11" type="V" lemma="ⲉⲓⲣⲉ">ⲣ</w>
-          </phr>
-          <phr>
             <w xml:id="rep-42.12" type="N" lemma="ⲛⲟϥⲣⲉ">ⲛⲟϥⲣⲉ</w>
           </phr>
           <phr>
@@ -1432,7 +1420,7 @@
             <w xml:id="rep-43.4" type="PPER" lemma="ϥ">ϥ</w>
           </phr>
           <phr>
-            <w xml:id="rep-43.5" type="V" lemma="ⲱⲫⲉⲗⲉⲓ" ana="#gl-to-profit-benefit" xml:lang="grc">ⲟⲫⲉⲗⲉⲓⲁ</w>
+            <w xml:id="rep-43.5" type="N" lemma="ⲱⲫⲉⲗⲉⲓ" ana="#gl-to-profit-benefit" xml:lang="grc">ⲟⲫⲉⲗⲉⲓⲁ</w>
           </phr>
           <phr>
             <w xml:id="rep-43.6" type="ADV" lemma="ⲙⲙⲁⲩ">ⲙⲙⲁⲩ</w>
@@ -1708,10 +1696,10 @@
             <w xml:id="rep-50.10" type="PINT" lemma="ⲛⲓⲙ">ⲛⲓⲙ</w>
           </phr>
           <phr>
-            <w xml:id="rep-50.11" type="ART" lemma="ⲉⲧ">ⲉⲧ</w>
+            <w xml:id="rep-50.11" type="CREL" lemma="ⲉⲧ" ana="#gl-which">ⲉⲧ</w>
             <w xml:id="rep-50.12" type="V" lemma="ⲉⲓⲣⲉ">ⲣ</w>
             <lb n="10"/>
-            <w xml:id="rep-50.13" type="V" lemma="ⲉⲡⲁⲓⲛⲟⲩ" ana="#gl-to-praise">ⲉⲡⲁⲓⲛⲟⲩ</w>
+            <w xml:id="rep-50.13" type="V" lemma="ⲉⲡⲁⲓⲛⲟⲩ" ana="#gl-to-praise" xml:lang="grc">ⲉⲡⲁⲓⲛⲟⲩ</w>
           </phr>
           <phr>
             <w xml:id="rep-50.14" type="PREP" lemma="ⲛ">ⲙ</w>
@@ -1894,7 +1882,7 @@
             <w xml:id="rep-55.10" type="PPER" lemma="ϥ">ϥ</w>
           </phr>
           <phr>
-            <w xml:id="rep-55.11" type="CREL" lemma="ⲉ">ⲉ</w>
+            <w xml:id="rep-55.11" type="PREP" lemma="ⲉ">ⲉ</w>
             <w xml:id="rep-55.12" type="ACAUS" lemma="ⲧⲣⲉ">ⲧⲣⲉ</w>
             <w xml:id="rep-55.13" type="PPER" lemma="ϥ">ϥ</w>
             <w xml:id="rep-55.14" type="V" lemma="ⲣⲱⲧ" ana="#gl-grow">ⲣⲱⲧ</w>
